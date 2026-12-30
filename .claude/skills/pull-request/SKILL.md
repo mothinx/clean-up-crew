@@ -32,7 +32,7 @@ Tests : ce qui a été lancé et le résultat.
 | --- | --- |
 | image | image |
 
-## Risque : Low | Medium | High
+## Risque : 🟢 Low | 🟡 Medium | 🔴 High
 Ce qui pourrait mal se passer si cette pull request était fusionnée sur main sans review, les parties du jeu touchées et comment revenir en arrière.
 
 ## Sécurité
@@ -58,11 +58,11 @@ Scène, matériel, résolution, type de build, durée et nombre de mesures.
 
 ## Niveau de risque
 
-Choisis un seul niveau et justifie-le :
+Choisis un seul niveau, garde son emoji de couleur dans le titre de la section (exemple : `## Risque : 🟢 Low`) et justifie-le :
 
-- **Low** : documentation, texte ou changement isolé, facile à annuler, sans effet sur le reste du jeu.
-- **Medium** : change une mécanique, une interface ou du code partagé ; un bug gênerait le joueur sans bloquer le jeu.
-- **High** : touche au moteur, à la boucle de jeu, aux sauvegardes, au réseau, aux dépendances majeures ou aux données ; peut faire planter le jeu ou perdre une progression.
+- 🟢 **Low** : documentation, texte ou changement isolé, facile à annuler, sans effet sur le reste du jeu.
+- 🟡 **Medium** : change une mécanique, une interface ou du code partagé ; un bug gênerait le joueur sans bloquer le jeu.
+- 🔴 **High** : touche au moteur, à la boucle de jeu, aux sauvegardes, au réseau, aux dépendances majeures ou aux données ; peut faire planter le jeu ou perdre une progression.
 
 Entre deux niveaux, prends le plus élevé. Décris des problèmes concrets, pas « risque de bugs ».
 
