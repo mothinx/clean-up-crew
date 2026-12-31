@@ -6,6 +6,7 @@ import { findContract } from './contracts/index.js';
 import { Job } from './contracts/job.js';
 import { createContractMenu } from './contracts/menu.js';
 import { createPaySummary } from './contracts/summary.js';
+import { loadTasks } from './contracts/tasks/index.js';
 import { Hud, formatTime } from './hud.js';
 import { Input } from './input.js';
 import { MoneyDisplay } from './money.js';
@@ -48,21 +49,22 @@ const player = new Player(camera, world.colliders);
 const progress = measuring ? new Progress(null) : new Progress();
 const equipment = new Equipment(TOOLS, (id) => progress.upgradeLevel(id));
 const moneyDisplay = new MoneyDisplay(progress);
-const job = new Job({ progress, onGain: (amount) => moneyDisplay.showGain(amount) });
+const job = new Job(progress);
+job.onComplete(({ pay }) => moneyDisplay.showGain(pay));
 const collecting = new Collecting({
   scene, camera, world, hud, anisotropy, equipment,
   refreshShadows: () => { renderer.shadowMap.needsUpdate = true; },
-  onThrown: (count) => job.litterThrown(count),
+  onDone: (elements) => job.complete('litter', elements),
 });
 createSkyline(scene, anisotropy);
 const cleaning = new Cleaning({
   scene, camera, world, hud, player, equipment, sounds,
-  onCleaned: (stain) => job.stainCleaned(stain),
+  onDone: (elements) => job.complete('stains', elements),
 });
 
 // Une fonctionnalité du jeu : reset() en début de contrat, update(dt, input) quand on joue et, au besoin,
-// load(contract) avant ce reset(), animate(dt) hors pause, stop() quand la partie s'arrête,
-// done quand son objectif est atteint.
+// animate(dt) hors pause et stop() quand la partie s'arrête. Un système qui fait le travail d'un contrat
+// a aussi `task`, load(éléments) et `done`, vrai quand tout est fini : voir contracts/tasks/index.js.
 // Le joueur passe en premier : la visée des autres dépend de sa position.
 const systems = [
   player,
@@ -89,7 +91,8 @@ const input = new Input({
 });
 
 function startContract(contract) {
-  for (const system of systems) system.load?.(contract);
+  loadTasks(contract, systems);
+  job.contract = contract;
   reset();
 }
 
@@ -210,5 +213,5 @@ if (measuring) {
 
 // Accès pour les tests automatiques, absent du jeu publié.
 if (import.meta.env.MODE !== 'production') {
-  window.__game = { THREE, renderer, scene, camera, litter: collecting.litter, world, progress, cleaning, player, sounds, accept, state: () => state };
+  window.__game = { THREE, renderer, scene, camera, litter: collecting.litter, world, sounds, progress, cleaning, player, accept, state: () => state };
 }

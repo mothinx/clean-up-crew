@@ -35,6 +35,8 @@ export class Hud {
   }
 
   setProgress(left, total) {
+    $('progress').hidden = total === 0;
+    if (total === 0) return;
     setText($('remaining'), `${left} / ${total}`);
     $('bar-fill').style.width = `${(1 - left / total) * 100}%`;
   }
@@ -72,6 +74,8 @@ export class Hud {
 
   /** Compteur de détritus, contenu du sac et flèche vers ce qui reste à faire. */
   setLitter({ left, total, bag, bagSize }, target) {
+    $('litter').hidden = total === 0;
+    if (total === 0) return;
     setText($('litter-remaining'), `${left} / ${total}`);
     $('litter-fill').style.width = `${(1 - left / total) * 100}%`;
     setText($('litter-bag'), `Sac : ${bag.length} / ${bagSize}`);

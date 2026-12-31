@@ -7,21 +7,22 @@ import { MASK_SIZE as SIZE, paintStain } from './stainPainter.js';
 const CLEAN_THRESHOLD = 0.12;
 
 /**
- * `tool` : l'outil le plus efficace. Les autres marchent aussi, mais lentement.
- * `pay` : gain en euros une fois propre.
+ * `tool` : l'outil le plus efficace. Les autres marchent aussi, mais lentement. Leur paie est dans balance.js.
  * `toughName` : son nom quand la tache est tenace, voir upgrades/toughStains.js.
  */
 export const STAIN_TYPES = {
-  moss: { name: 'Mousse', toughName: 'Mousse tenace', tool: 'washer', pay: 8 },
-  graffiti: { name: 'Graffiti', toughName: 'Graffiti tenace', tool: 'washer', pay: 10 },
-  dust: { name: 'Poussière et feuilles', toughName: 'Feuilles tenaces', tool: 'broom', pay: 5 },
-  mud: { name: 'Boue', toughName: 'Boue tenace', tool: 'mop', pay: 6 },
+  moss: { name: 'Mousse', toughName: 'Mousse tenace', tool: 'washer' },
+  graffiti: { name: 'Graffiti', toughName: 'Graffiti tenace', tool: 'washer' },
+  dust: { name: 'Poussière et feuilles', toughName: 'Feuilles tenaces', tool: 'broom' },
+  mud: { name: 'Boue', toughName: 'Boue tenace', tool: 'mop' },
 };
 
 class Stain {
   #local = new THREE.Vector3();
 
-  constructor({ type, size, position, angle = 0, floor: isFloor, tag: tagStyle, level = 0 }, index) {
+  constructor(definition, index) {
+    const { type, size, position, angle = 0, floor: isFloor, tag: tagStyle, level = 0 } = definition;
+    this.definition = definition;
     this.type = STAIN_TYPES[type];
     this.level = level;
     this.name = level ? this.type.toughName : this.type.name;

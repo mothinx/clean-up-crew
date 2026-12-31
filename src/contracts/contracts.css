@@ -15,7 +15,7 @@
 #contracts h2 { margin: 0; font-size: 19px; line-height: 1.25; }
 #contracts .difficulty { color: #8df0cc; font-size: 14px; font-weight: 700; }
 #contracts .work { margin-top: auto; color: #c3d0da; font-size: 14px; }
-#contracts .equipment { color: #ffb4a8; font-size: 14px; }
+#contracts .notice { color: #ffb4a8; font-size: 14px; }
 #contracts .pay { color: #ffd34d; font-size: 24px; font-weight: 700; }
 #contracts .locked > :not(button, .condition) { opacity: .55; }
 #contracts .condition { min-height: 2.8em; color: #c3d0da; font-size: 14px; }

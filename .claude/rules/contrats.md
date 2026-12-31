@@ -1,14 +1,27 @@
 ---
 paths:
   - "src/contracts/**"
+  - "src/balance.js"
   - "src/progress.js"
   - "src/money.*"
 ---
 
 # Contrats et argent
 
-- Un fichier par contrat dans `src/contracts/`. Pour en ajouter un, créer son fichier et ajouter une ligne à `CONTRACTS` dans [src/contracts/index.js](../../src/contracts/index.js), qui décrit ses champs. `npm test` vérifie que ses taches et ses détritus sont bien placés, sauf la place des portes et des fenêtres : regarder chaque tache posée sur une maison.
-- `index.js`, `pay.js` et `job.js` ne touchent pas à la page. Les écrans sont à part : `menu.js` (liste) et `summary.js` (paie).
-- Une tache tenace s'écrit `tough(niveau, tache)`. Le menu annonce tout seul l'upgrade qu'elle demande.
-- L'argent et tout ce qui est gagné passent par [src/progress.js](../../src/progress.js), seul à lire et écrire la sauvegarde. Elle contient les identifiants des contrats et des améliorations : ne jamais les renommer.
+Julien veut pouvoir ajuster les montants et ajouter des sortes de travail sans toucher au code existant. Une nouveauté = un fichier et une ligne dans une liste. Si un ajout oblige à écrire `if (sorte === …)` dans le menu, la paie ou `job.js`, c'est l'interface qu'il faut étendre.
+
+| Pour | Où |
+| --- | --- |
+| Changer ce que rapporte une tache ou un détritus | [src/balance.js](../../src/balance.js) |
+| Changer la prime, le client ou le contenu d'un contrat | Son fichier dans `src/contracts/` |
+| Ajouter un contrat | Un fichier, une ligne dans `CONTRACTS` ([index.js](../../src/contracts/index.js)) |
+| Ajouter une sorte de travail (réparer, peindre…) | Un fichier, une ligne dans `TASKS` ([tasks/index.js](../../src/contracts/tasks/index.js)) et son système dans `src/main.js` |
+| Rendre une tache tenace | `tough(niveau, tache)` dans le fichier du contrat ; le menu annonce tout seul l'upgrade demandé |
+| Ajouter une prime ou un pourboire à la paie | Une règle dans [bonuses.js](../../src/contracts/bonuses.js) |
+| Réagir à un gain ou à la fin d'un contrat (son, effet, ville) | `job.onComplete(…)` ou `job.onFinish(…)` dans `src/main.js` |
+| Ajouter une condition de déblocage | Une fonction dans [requirements.js](../../src/contracts/requirements.js) |
+
+- `npm test` vérifie que les taches et les détritus de chaque contrat sont bien placés, sauf par rapport aux portes et aux fenêtres : regarder chaque tache posée sur une maison.
+- Les écrans (`menu.js`, `summary.js`) sont séparés des règles : le reste ne touche pas à la page.
+- [src/progress.js](../../src/progress.js) est seul à lire et écrire la sauvegarde. Elle contient les identifiants des contrats et des améliorations : ne jamais les renommer.
 - La mesure `?perf` joue le contrat `moyen` : la garder stable pour comparer les versions.
