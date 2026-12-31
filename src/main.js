@@ -3,6 +3,7 @@ import { moveWithCollisions } from './collision.js';
 import { Effects } from './effects.js';
 import { Hud } from './hud.js';
 import { Input } from './input.js';
+import { createSkyline } from './skyline.js';
 import { createStains } from './stains.js';
 import { TOOLS, ToolView } from './tools.js';
 import { createWorld } from './world.js';
@@ -29,11 +30,13 @@ renderer.shadowMap.enabled = true;
 renderer.autoClear = false;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(75, 1, 0.05, 120);
+const camera = new THREE.PerspectiveCamera(75, 1, 0.05, 500);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 
-const world = createWorld(scene, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const world = createWorld(scene, anisotropy);
+createSkyline(scene, anisotropy);
 const stains = createStains(scene);
 const toolView = new ToolView(1);
 const effects = new Effects(scene);
