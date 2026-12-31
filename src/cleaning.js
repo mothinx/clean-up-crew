@@ -4,6 +4,7 @@ import { FINDER_FROM, nearest } from './finder.js';
 import { createStains } from './stains.js';
 import { TOOLS } from './tools/index.js';
 import { ToolView } from './tools/view.js';
+import { obstacle } from './upgrades/toughStains.js';
 
 const CENTER = new THREE.Vector2();
 
@@ -14,11 +15,12 @@ export class Cleaning {
   #nozzle = new THREE.Vector3();
   #toolIndex = 0;
 
-  constructor({ scene, camera, world, hud, player }) {
+  constructor({ scene, camera, world, hud, player, equipment }) {
     this.camera = camera;
     this.world = world;
     this.hud = hud;
     this.player = player;
+    this.equipment = equipment;
     this.stains = createStains(scene);
     this.toolView = new ToolView(camera.aspect);
     this.effects = new Effects(scene);
@@ -49,14 +51,15 @@ export class Cleaning {
   }
 
   update(dt, input) {
-    const { camera, stains, toolView, effects, hud } = this;
-    const tool = TOOLS[this.#toolIndex];
+    const { camera, stains, toolView, effects, hud, equipment } = this;
+    const tool = equipment.tool(TOOLS[this.#toolIndex].id);
     const target = this.#aim(tool.reach);
 
     if (input.using) {
       effects.use(dt, tool, camera, target, toolView.nozzlePosition(camera, this.#nozzle));
       if (target) {
         for (const stain of stains) {
+          if (obstacle(stain, tool, equipment)) continue;
           const rate = stain.type.tool === tool.id ? tool.rate : tool.slowRate;
           stain.scrub(target.point, tool.radius, rate * dt);
         }
@@ -64,13 +67,14 @@ export class Cleaning {
     } else {
       effects.stop();
     }
-    toolView.update(dt, { using: input.using, moving: this.player.walking, camera, target });
+    toolView.update(dt, { tool, using: input.using, moving: this.player.walking, camera, target });
 
     const dirty = stains.filter((stain) => !stain.clean);
     const aimed = target && stains.find((stain) => stain.contains(target.point));
     hud.setProgress(dirty.length, stains.length);
-    hud.setHint(aimed, tool);
-    hud.setStainProgress(aimed);
+    const blocked = aimed ? obstacle(aimed, tool, equipment) : null;
+    hud.setHint(aimed, tool, blocked);
+    hud.setStainProgress(blocked ? null : aimed);
     const lost = dirty.length > 0 && dirty.length <= FINDER_FROM;
     hud.setFinder(lost ? nearest(camera, dirty.map(({ mesh }) => mesh.position)) : null);
   }

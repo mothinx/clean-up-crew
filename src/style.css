@@ -58,6 +58,7 @@ body {
 #action:empty { display: none; }
 #hint.good { color: #8df0cc; }
 #hint.slow { color: #ffd98a; }
+#hint.blocked { color: #ffb4a8; }
 
 #stain-progress {
   position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%);

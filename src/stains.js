@@ -7,12 +7,15 @@ import { HALF_LENGTH, HALF_WIDTH, HOUSE, groundHeight } from './world.js';
 // Sous ce seuil, le reste disparaît tout seul : pas de chasse au dernier pixel.
 const CLEAN_THRESHOLD = 0.12;
 
-/** `tool` : l'outil le plus efficace. Les autres marchent aussi, mais lentement. */
+/**
+ * `tool` : l'outil le plus efficace. Les autres marchent aussi, mais lentement.
+ * `toughName` : son nom quand la tache est tenace, voir upgrades/toughStains.js.
+ */
 export const STAIN_TYPES = {
-  moss: { name: 'Mousse', tool: 'washer' },
-  graffiti: { name: 'Graffiti', tool: 'washer' },
-  dust: { name: 'Poussière et feuilles', tool: 'broom' },
-  mud: { name: 'Boue', tool: 'mop' },
+  moss: { name: 'Mousse', toughName: 'Mousse tenace', tool: 'washer' },
+  graffiti: { name: 'Graffiti', toughName: 'Graffiti tenace', tool: 'washer' },
+  dust: { name: 'Poussière et feuilles', toughName: 'Feuilles tenaces', tool: 'broom' },
+  mud: { name: 'Boue', toughName: 'Boue tenace', tool: 'mop' },
 };
 
 const FRONT = HOUSE.z - HOUSE.depth / 2;
@@ -23,6 +26,7 @@ const FACING = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2
 const onWall = (type, facing, x, y, z, size, tag) => ({ type, size, position: [x, y, z], angle: FACING[facing], tag });
 const tag = (text, ...paint) => ({ text, paint });
 
+// `level`, au besoin : la tache est tenace et son outil doit être amélioré à ce niveau.
 export const STAINS = [
   onWall('graffiti', 'south', -12.68, 1.35, -FRONT, 1.6, tag('CRASS', 226, 150, 36)),
   onWall('moss', 'east', -14 + SIDE, 1.4, -11, 2.4),
@@ -49,13 +53,15 @@ export const STAINS = [
 class Stain {
   #local = new THREE.Vector3();
 
-  constructor({ type, size, position, angle = 0, floor: isFloor, tag: tagStyle }, index) {
+  constructor({ type, size, position, angle = 0, floor: isFloor, tag: tagStyle, level = 0 }, index) {
     this.type = STAIN_TYPES[type];
+    this.level = level;
+    this.name = level ? this.type.toughName : this.type.name;
     this.size = size;
     this.clean = false;
     const painting = paintStain(type, index + 1, tagStyle);
     this.mask = new StainMask(painting.mask, SIZE);
-    const { material, maskTexture } = createStainMaterial(painting, SIZE, this.type.tool !== 'broom');
+    const { material, maskTexture } = createStainMaterial(painting, SIZE, { wet: this.type.tool !== 'broom', level });
     this.texture = maskTexture;
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size).translate(0, 0, 0.012), material);
     this.mesh.position.fromArray(position);
