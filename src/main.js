@@ -1,25 +1,11 @@
 import * as THREE from 'three';
-import { moveWithCollisions } from './collision.js';
-import { Crouch } from './crouch.js';
-import { Effects } from './effects.js';
+import { Cleaning } from './cleaning.js';
+import { Collecting } from './collecting.js';
 import { Hud } from './hud.js';
 import { Input } from './input.js';
-import { BAG_SIZE, Litter } from './litter.js';
-import { createLitterMaterial } from './litterModels.js';
-import { Jump } from './jump.js';
+import { Player } from './player.js';
 import { createSkyline } from './skyline.js';
-import { createStains } from './stains.js';
-import { TOOLS } from './tools/index.js';
-import { ToolView } from './tools/view.js';
 import { createWorld } from './world.js';
-
-const EYE_HEIGHT = 1.65;
-const PLAYER_RADIUS = 0.4;
-const WALK_SPEED = 4.5;
-const RUN_SPEED = 7.5;
-const CROUCH_SPEED = 2.2;
-const MAX_PITCH = 1.5;
-const FINDER_FROM = 3;
 
 const hud = new Hud(() => play());
 const canvas = document.getElementById('game');
@@ -42,13 +28,22 @@ scene.add(camera);
 
 const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 const world = createWorld(scene, anisotropy);
-const litter = new Litter(scene, world, createLitterMaterial(anisotropy));
+const player = new Player(camera, world.colliders);
+const collecting = new Collecting({
+  scene, camera, world, hud, anisotropy,
+  refreshShadows: () => { renderer.shadowMap.needsUpdate = true; },
+});
 createSkyline(scene, anisotropy);
-const stains = createStains(scene);
-const toolView = new ToolView(1);
-const effects = new Effects(scene);
-const crouch = new Crouch();
-const jump = new Jump();
+const cleaning = new Cleaning({ scene, camera, world, hud, player });
+
+// Une fonctionnalité du jeu : reset() en début de partie, update(dt, input) quand on joue et, au besoin,
+// animate(dt) hors pause, stop() quand la partie s'arrête, done quand son objectif est atteint.
+// Le joueur passe en premier : la visée des autres dépend de sa position.
+const systems = [
+  player,
+  cleaning,
+  collecting,
+];
 
 // La ville ne bouge pas : on ne recalcule les ombres que si un détritus disparaît ou revient.
 renderer.shadowMap.autoUpdate = false;
@@ -59,40 +54,27 @@ const measuring = params.has('perf'); // ?perf : mesure de performance, voir per
 
 let state = 'menu'; // menu, playing, paused, won
 let elapsed = 0;
-let toolIndex = 0;
 
 const input = new Input({
   active: () => state === 'playing' && !measuring,
-  onLook(dx, dy) {
-    camera.rotation.y -= dx;
-    camera.rotation.x = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, camera.rotation.x - dy));
-  },
-  onCrouch: () => crouch.toggle(),
-  onJump: () => jump.press(),
-  onSelectTool: selectTool,
-  onCycleTool: (step) => selectTool((toolIndex + step + TOOLS.length) % TOOLS.length),
-  onInteract() {
-    litter.interact(camera);
-  },
+  onLook: (dx, dy) => player.look(dx, dy),
+  onCrouch: () => player.crouch.toggle(),
+  onJump: () => player.jump.press(),
+  onSelectTool: (index) => cleaning.selectTool(index),
+  onCycleTool: (step) => cleaning.cycleTool(step),
+  onInteract: () => collecting.interact(),
 });
-
-function selectTool(index) {
-  if (index !== toolIndex) toolView.select(index);
-  toolIndex = index;
-  effects.stop();
-  hud.setTool(index);
-}
 
 function reset() {
   elapsed = 0;
-  for (const stain of stains) stain.reset();
-  litter.reset();
-  renderer.shadowMap.needsUpdate = true;
-  crouch.reset();
-  jump.reset();
-  camera.position.set(-21, EYE_HEIGHT, 0);
-  camera.rotation.set(-0.08, -Math.PI / 2, 0);
-  selectTool(0);
+  for (const system of systems) system.reset();
+}
+
+/** Fin ou pause de la partie : plus aucune touche ni aucun effet en cours. */
+function stopPlaying(nextState) {
+  state = nextState;
+  input.release();
+  for (const system of systems) system.stop?.();
 }
 
 async function play() {
@@ -110,110 +92,26 @@ document.addEventListener('pointerlockchange', () => {
     state = 'playing';
     hud.showGame();
   } else if (state === 'playing') {
-    state = 'paused';
-    input.release();
-    effects.stop();
+    stopPlaying('paused');
     hud.showPause();
   }
 });
 
 function win() {
-  state = 'won';
-  input.release();
-  effects.stop();
+  stopPlaying('won');
   document.exitPointerLock();
-  hud.showVictory(elapsed, stains.length, litter.total);
-}
-
-const raycaster = new THREE.Raycaster();
-const center = new THREE.Vector2();
-const nozzle = new THREE.Vector3();
-const hit = { point: new THREE.Vector3(), normal: new THREE.Vector3(), distance: 0 };
-
-function aim(reach) {
-  camera.updateMatrixWorld();
-  raycaster.setFromCamera(center, camera);
-  raycaster.far = reach;
-  const [first] = raycaster.intersectObjects(world.meshes, false);
-  if (!first) return null;
-  hit.point.copy(first.point);
-  hit.normal.copy(first.face.normal);
-  hit.distance = first.distance;
-  return hit;
-}
-
-function movePlayer(dt) {
-  const { x, y } = input.direction;
-  const standingSpeed = input.running ? RUN_SPEED : WALK_SPEED;
-  const step = (crouch.active ? CROUCH_SPEED : standingSpeed) * dt;
-  const sin = Math.sin(camera.rotation.y);
-  const cos = Math.cos(camera.rotation.y);
-  moveWithCollisions(camera.position, (x * cos - y * sin) * step, (-x * sin - y * cos) * step, PLAYER_RADIUS, world.colliders);
-  crouch.update(dt);
-  jump.update(dt);
-  camera.position.y = EYE_HEIGHT + jump.height - crouch.drop;
-  return x !== 0 || y !== 0;
-}
-
-function nearest(positions) {
-  let best = { distance: Infinity };
-  for (const position of positions) {
-    const dx = position.x - camera.position.x;
-    const dz = position.z - camera.position.z;
-    const distance = Math.hypot(dx, dz);
-    // Angle à l'écran : 0 = devant, positif = à droite.
-    if (distance < best.distance) best = { distance, angle: Math.atan2(dx, -dz) + camera.rotation.y };
-  }
-  return best;
-}
-
-function nearestStain(dirty) {
-  if (dirty.length === 0 || dirty.length > FINDER_FROM) return null;
-  return nearest(dirty.map(({ mesh }) => mesh.position));
-}
-
-/** Guide vers les derniers détritus, ou vers une zone de déchets quand il faut vider le sac. */
-function litterFinder() {
-  const { bag, onGround } = litter;
-  const canPick = onGround.length > 0 && bag.length < BAG_SIZE;
-  if (canPick && onGround.length <= FINDER_FROM) return { label: 'Détritus', ...nearest(onGround.map(({ position }) => position)) };
-  if (bag.length > 0) return { label: 'Zone de déchets', ...nearest(litter.bins.map(({ position }) => position)) };
-  return null;
+  hud.showVictory(elapsed, cleaning.stains.length, collecting.litter.total);
 }
 
 function updateGame(dt) {
   elapsed += dt;
-  const moving = movePlayer(dt);
-  const tool = TOOLS[toolIndex];
-  const target = aim(tool.reach);
-
-  if (input.using) {
-    effects.use(dt, tool, camera, target, toolView.nozzlePosition(camera, nozzle));
-    if (target) {
-      for (const stain of stains) {
-        const rate = stain.type.tool === tool.id ? tool.rate : tool.slowRate;
-        stain.scrub(target.point, tool.radius, rate * dt);
-      }
-    }
-  } else {
-    effects.stop();
-  }
-
-  const dirty = stains.filter((stain) => !stain.clean);
-  toolView.update(dt, { using: input.using, moving: moving && jump.grounded, camera, target });
-  hud.setProgress(dirty.length, stains.length);
-  const aimed = target && stains.find((stain) => stain.contains(target.point));
-  hud.setHint(aimed, tool);
-  hud.setStainProgress(aimed);
-  hud.setFinder(nearestStain(dirty));
-  hud.setLitter(litter, litterFinder());
-  hud.setAction(litter.aim(camera), litter.bag.length);
-  if (dirty.length === 0 && litter.left === 0) win();
+  for (const system of systems) system.update(dt, input);
+  if (systems.every(({ done }) => done !== false)) win();
 }
 
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
-  for (const view of [camera, toolView.camera]) {
+  for (const view of [camera, cleaning.toolView.camera]) {
     view.aspect = innerWidth / innerHeight;
     view.updateProjectionMatrix();
   }
@@ -230,16 +128,14 @@ function frame(now) {
 
   if (state === 'playing') updateGame(dt);
   if (state !== 'paused') {
-    for (const stain of stains) stain.update(dt);
-    if (litter.update(dt)) renderer.shadowMap.needsUpdate = true;
-    effects.update(dt);
+    for (const system of systems) system.animate?.(dt);
   }
 
   renderer.clear();
   renderer.render(scene, camera);
   if (state === 'playing' || state === 'paused') {
     renderer.clearDepth();
-    renderer.render(toolView.scene, toolView.camera);
+    renderer.render(cleaning.toolView.scene, cleaning.toolView.camera);
   }
 }
 
@@ -260,5 +156,5 @@ if (measuring) {
 
 // Accès pour les tests automatiques, absent du jeu publié.
 if (import.meta.env.MODE !== 'production') {
-  window.__game = { THREE, renderer, scene, camera, stains, litter, world, state: () => state };
+  window.__game = { THREE, renderer, scene, camera, stains: cleaning.stains, litter: collecting.litter, world, state: () => state };
 }

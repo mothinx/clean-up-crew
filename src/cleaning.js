@@ -1,0 +1,95 @@
+import * as THREE from 'three';
+import { Effects } from './effects.js';
+import { FINDER_FROM, nearest } from './finder.js';
+import { createStains } from './stains.js';
+import { TOOLS } from './tools/index.js';
+import { ToolView } from './tools/view.js';
+
+const CENTER = new THREE.Vector2();
+
+/** Nettoyer les taches : outil en main, visée, effets et affichage de la progression. */
+export class Cleaning {
+  #raycaster = new THREE.Raycaster();
+  #hit = { point: new THREE.Vector3(), normal: new THREE.Vector3(), distance: 0 };
+  #nozzle = new THREE.Vector3();
+  #toolIndex = 0;
+
+  constructor({ scene, camera, world, hud, player }) {
+    this.camera = camera;
+    this.world = world;
+    this.hud = hud;
+    this.player = player;
+    this.stains = createStains(scene);
+    this.toolView = new ToolView(camera.aspect);
+    this.effects = new Effects(scene);
+  }
+
+  get done() {
+    return this.stains.every(({ clean }) => clean);
+  }
+
+  selectTool(index) {
+    if (index !== this.#toolIndex) this.toolView.select(index);
+    this.#toolIndex = index;
+    this.effects.stop();
+    this.hud.setTool(index);
+  }
+
+  cycleTool(step) {
+    this.selectTool((this.#toolIndex + step + TOOLS.length) % TOOLS.length);
+  }
+
+  reset() {
+    for (const stain of this.stains) stain.reset();
+    this.selectTool(0);
+  }
+
+  stop() {
+    this.effects.stop();
+  }
+
+  update(dt, input) {
+    const { camera, stains, toolView, effects, hud } = this;
+    const tool = TOOLS[this.#toolIndex];
+    const target = this.#aim(tool.reach);
+
+    if (input.using) {
+      effects.use(dt, tool, camera, target, toolView.nozzlePosition(camera, this.#nozzle));
+      if (target) {
+        for (const stain of stains) {
+          const rate = stain.type.tool === tool.id ? tool.rate : tool.slowRate;
+          stain.scrub(target.point, tool.radius, rate * dt);
+        }
+      }
+    } else {
+      effects.stop();
+    }
+    toolView.update(dt, { using: input.using, moving: this.player.walking, camera, target });
+
+    const dirty = stains.filter((stain) => !stain.clean);
+    const aimed = target && stains.find((stain) => stain.contains(target.point));
+    hud.setProgress(dirty.length, stains.length);
+    hud.setHint(aimed, tool);
+    hud.setStainProgress(aimed);
+    const lost = dirty.length > 0 && dirty.length <= FINDER_FROM;
+    hud.setFinder(lost ? nearest(camera, dirty.map(({ mesh }) => mesh.position)) : null);
+  }
+
+  animate(dt) {
+    for (const stain of this.stains) stain.update(dt);
+    this.effects.update(dt);
+  }
+
+  #aim(reach) {
+    const hit = this.#hit;
+    this.camera.updateMatrixWorld();
+    this.#raycaster.setFromCamera(CENTER, this.camera);
+    this.#raycaster.far = reach;
+    const [first] = this.#raycaster.intersectObjects(this.world.meshes, false);
+    if (!first) return null;
+    hit.point.copy(first.point);
+    hit.normal.copy(first.face.normal);
+    hit.distance = first.distance;
+    return hit;
+  }
+}
