@@ -4,6 +4,7 @@ import { Collecting } from './collecting.js';
 import { Hud } from './hud.js';
 import { Input } from './input.js';
 import { Player } from './player.js';
+import { Progress } from './progress.js';
 import { createSkyline } from './skyline.js';
 import { TOOLS } from './tools/index.js';
 import { Equipment } from './upgrades/equipment.js';
@@ -31,8 +32,8 @@ scene.add(camera);
 const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 const world = createWorld(scene, anisotropy);
 const player = new Player(camera, world.colliders);
-const owned = {}; // Upgrades achetés : { [id]: niveau }.
-const equipment = new Equipment(TOOLS, () => owned);
+const progress = new Progress();
+const equipment = new Equipment(TOOLS, (id) => progress.upgradeLevel(id));
 const collecting = new Collecting({
   scene, camera, world, hud, anisotropy, equipment,
   refreshShadows: () => { renderer.shadowMap.needsUpdate = true; },
@@ -160,5 +161,5 @@ if (measuring) {
 
 // Accès pour les tests automatiques, absent du jeu publié.
 if (import.meta.env.MODE !== 'production') {
-  window.__game = { THREE, renderer, scene, camera, owned, stains: cleaning.stains, litter: collecting.litter, world, state: () => state };
+  window.__game = { THREE, renderer, scene, camera, progress, stains: cleaning.stains, litter: collecting.litter, world, state: () => state };
 }
