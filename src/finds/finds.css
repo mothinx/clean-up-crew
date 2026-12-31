@@ -29,3 +29,6 @@
 #collection li { padding: 10px; border-radius: 10px; background: #203040; }
 #collection .icon { display: block; height: 42px; font-size: 30px; line-height: 38px; }
 #collection .missing { color: #a9b8c4; background: #1a2733; }
+/* Panneau élargi : la collection tient sur une ligne et le bouton pour jouer reste visible. */
+.panel:has(#collection) { width: min(1000px, 100%); }
+.panel:has(#collection) #controls { grid-template-columns: repeat(2, auto 1fr); font-size: 14px; }
