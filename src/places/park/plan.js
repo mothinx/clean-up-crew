@@ -52,7 +52,7 @@ export const BENCHES = [
   { x: 2.6, z: 6.2, angle: FACING.north }, { x: -2.6, z: -6.2, angle: FACING.south },
   { x: 15.4, z: 7, angle: FACING.east }, { x: -18.7, z: 8, angle: FACING.east }, { x: 5, z: -15.7, angle: FACING.south },
 ];
-export const PICNIC = [{ x: -9.4, z: 8.2 }, { x: -5.6, z: 5.9 }];
+export const PICNIC = [{ x: -9.4, z: 8.2 }, { x: -8.6, z: 11.3 }];
 export const SWING = { x: 9.2, z: -11, width: 3.6, depth: 1.9 };
 export const SLIDE = { x: 13.4, z: -8.6, width: 0.7, length: 4.2 };
 export const SEESAW = { x: 9.6, z: -7, length: 2.8 };

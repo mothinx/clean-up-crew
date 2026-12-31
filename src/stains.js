@@ -8,7 +8,8 @@ const CLEAN_THRESHOLD = 0.12;
 
 /**
  * `tool` : l'outil le plus efficace. Les autres marchent aussi, mais lentement.
- * `toughName` : son nom quand la tache est tenace, voir upgrades/toughStains.js. `pay` : gain en euros une fois propre.
+ * `pay` : gain en euros une fois propre.
+ * `toughName` : son nom quand la tache est tenace, voir upgrades/toughStains.js.
  */
 export const STAIN_TYPES = {
   moss: { name: 'Mousse', toughName: 'Mousse tenace', tool: 'washer', pay: 8 },

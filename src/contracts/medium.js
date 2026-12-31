@@ -1,4 +1,4 @@
-import { floor, onFront, onOuterWall, onSide, tag } from './placement.js';
+import { floor, onFront, onOuterWall, onSide, tag, tough } from './placement.js';
 
 /** Tout le quartier, avec les trois outils à parts égales. */
 export const medium = {
@@ -13,12 +13,12 @@ export const medium = {
   stains: [
     onFront('graffiti', 'north', -12.68, 1.35, 1.6, tag('CRASS', 226, 150, 36)),
     onSide('moss', -14, 'east', 1.4, -11, 2.4),
-    onSide('graffiti', 0, 'west', 1.6, -11.6, 2.6, tag('BEURK', 38, 128, 190)),
+    tough(1, onSide('graffiti', 0, 'west', 1.6, -11.6, 2.6, tag('BEURK', 38, 128, 190))),
     onFront('moss', 'north', 3.2, 1.0, 1.9),
     onSide('graffiti', 14, 'west', 1.5, -10.6, 2.4, tag('SALE', 206, 52, 120)),
     onFront('moss', 'south', -15.6, 1.3, 2.2),
     onFront('graffiti', 'south', -1.32, 1.4, 1.6, tag('ZONE', 70, 160, 90)),
-    onSide('moss', 0, 'east', 1.3, 11.4, 2.4),
+    tough(1, onSide('moss', 0, 'east', 1.3, 11.4, 2.4)),
     onOuterWall('graffiti', 'east', 1.2, 1.5, 2.8, tag('POUAH', 128, 84, 190)),
     onOuterWall('moss', 'north', -7, 1.4, 2.4),
     floor('dust', -15, 1.6, 2.4),
@@ -29,8 +29,8 @@ export const medium = {
     floor('mud', -9.5, -2.2, 2.4),
     floor('dust', -17.5, 5.2, 2.0),
     floor('mud', 1.5, 0.8, 2.8),
-    floor('mud', 11.2, 5.2, 2.0),
-    floor('mud', -2.6, -5.2, 2.0),
+    tough(1, floor('mud', 11.2, 5.2, 2.0)),
+    tough(1, floor('mud', -2.6, -5.2, 2.0)),
   ],
   litter: [
     ['can', -17.6, -1.2], ['chips', -12.2, 2.8], ['pizza', -11.6, -5.4],
