@@ -172,12 +172,15 @@ class Stain {
     return { u: local.x / this.size + 0.5, v: 0.5 - local.y / this.size };
   }
 
+  get cleanedPercent() {
+    return this.mask.cleanedPercent(CLEAN_THRESHOLD);
+  }
+
+  // Toute la surface de la tache compte, même déjà nettoyée : sinon le pourcentage clignoterait sous l'outil.
   contains(point) {
-    if (this.clean) return false;
+    if (!this.mesh.visible) return false;
     const uv = this.#project(point);
-    if (!uv || uv.u < 0 || uv.u >= 1 || uv.v < 0 || uv.v >= 1) return false;
-    const pixel = Math.floor(uv.v * SIZE) * SIZE + Math.floor(uv.u * SIZE);
-    return this.mask.data[pixel * 4 + 3] > 40;
+    return uv !== null && uv.u >= 0 && uv.u < 1 && uv.v >= 0 && uv.v < 1;
   }
 
   scrub(point, radius, amount) {

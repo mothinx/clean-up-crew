@@ -28,6 +28,17 @@ test('effacer hors de l’image ne change rien', () => {
   assert.equal(mask.remaining, 1);
 });
 
+test('le pourcentage affiché va de 0 à 100 et n’atteint 100 que tache propre', () => {
+  const mask = opaque(10);
+  assert.equal(mask.cleanedPercent(0.5), 0);
+  mask.left = mask.total * 0.75;
+  assert.equal(mask.cleanedPercent(0.5), 50);
+  mask.left = mask.total * 0.5;
+  assert.equal(mask.cleanedPercent(0.5), 99);
+  mask.left = mask.total * 0.499;
+  assert.equal(mask.cleanedPercent(0.5), 100);
+});
+
 test('reset rend la tache intacte', () => {
   const mask = opaque(16);
   mask.erase(0.5, 0.5, 1, 255);

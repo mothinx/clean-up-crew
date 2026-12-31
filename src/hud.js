@@ -44,6 +44,15 @@ export class Hud {
     setText(hint, good ? stain.type.name : `${stain.type.name} : plus rapide avec ${best + 1} (${TOOLS[best].short})`);
   }
 
+  /** Pourcentage nettoyé de la tache visée. Sans tache, le dernier chiffre reste affiché le temps du fondu. */
+  setStainProgress(stain) {
+    $('stain-progress').classList.toggle('visible', Boolean(stain));
+    if (!stain) return;
+    const percent = stain.cleanedPercent;
+    setText($('stain-percent'), `Nettoyé à ${percent}\u00a0%`);
+    $('stain-fill').style.width = `${percent}%`;
+  }
+
   /** Flèche vers la tache la plus proche, pour ne pas chercher les dernières. */
   setFinder(target) {
     $('finder').hidden = !target;

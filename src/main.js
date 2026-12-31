@@ -169,7 +169,9 @@ function updateGame(dt) {
   const dirty = stains.filter((stain) => !stain.clean);
   toolView.update(dt, input.using, moving && jump.grounded);
   hud.setProgress(dirty.length, stains.length);
-  hud.setHint(target && dirty.find((stain) => stain.contains(target.point)), tool);
+  const aimed = target && stains.find((stain) => stain.contains(target.point));
+  hud.setHint(aimed, tool);
+  hud.setStainProgress(aimed);
   hud.setFinder(nearestStain(dirty));
   if (dirty.length === 0) win();
 }
