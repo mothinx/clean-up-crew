@@ -1,3 +1,4 @@
+import { euros } from '../dom.js';
 import { drawTexture } from './kit.js';
 
 // Panneaux imprimés de la base : enseigne, rayons, étiquettes du van et tableau des contrats.
@@ -6,8 +7,6 @@ const YELLOW = '#ffd34d';
 const GREEN = '#2f9a72';
 const PAPER = '#f6f4ec';
 const GREY = '#8b949a';
-
-export const euros = (value) => `${value}\u00a0€`;
 
 function write(ctx, value, x, y, size, color, { align = 'left', weight = 700, width } = {}) {
   ctx.textAlign = align;
@@ -68,15 +67,19 @@ export const createShopSign = () => drawTexture(SHOP_SIGN.width, SHOP_SIGN.heigh
 });
 
 const HEADER = { x: 0, y: 0, width: 1200, height: 200 };
-const card = (i) => ({ x: i * 400, y: 212, width: 388, height: 300 });
 
 /** Enseigne et étiquettes de prix d'un rayon, dans une seule image. */
 export class SectionSign extends Board {
   static header = HEADER;
-  static card = card;
 
-  constructor() {
+  constructor(levels) {
     super(1200, 512);
+    this.step = Math.min(400, 1200 / levels);
+  }
+
+  /** Place de l'étiquette d'un niveau dans l'image. */
+  card(i) {
+    return { x: i * this.step, y: 212, width: this.step - 12, height: 300 };
   }
 
   /** `level` : niveau possédé. Le niveau suivant est le seul en vente. */
@@ -89,7 +92,7 @@ export class SectionSign extends Board {
       write(ctx, name, 48, 122, 84, '#ffffff', { weight: 900, width: 860 });
       pips(ctx, 990, 94, 24, levels.length, level, YELLOW, '#40505d');
       levels.forEach((step, i) => {
-        const { x, y, width, height } = card(i);
+        const { x, y, width, height } = this.card(i);
         const owned = i < level;
         const next = i === level;
         ctx.fillStyle = next ? YELLOW : owned ? '#dff1e8' : PAPER;
@@ -97,8 +100,8 @@ export class SectionSign extends Board {
         const ink = owned || next ? NAVY : GREY;
         write(ctx, `NIVEAU ${i + 1}`, x + 24, y + 48, 30, owned ? GREEN : ink);
         write(ctx, step.name, x + 24, y + 104, 42, ink, { weight: 900, width: width - 48 });
-        if (owned) write(ctx, 'ACHETÉ', x + 24, y + 236, 66, GREEN, { weight: 900 });
-        else write(ctx, euros(step.price), x + 24, y + 240, 92, ink, { weight: 900 });
+        if (owned) write(ctx, 'ACHETÉ', x + 24, y + 236, 66, GREEN, { weight: 900, width: width - 48 });
+        else write(ctx, euros(step.price), x + 24, y + 240, 92, ink, { weight: 900, width: width - 48 });
       });
     });
   }
@@ -125,16 +128,19 @@ export class VanLabels extends Board {
   }
 }
 
-const SHEET = { top: 118, gap: 24 };
+const SHEET = { top: 118, gap: 24, perPage: 6 };
 
-/** Tableau des contrats, sur la porte du van : une feuille aimantée par contrat. */
+/** Tableau des contrats, sur la porte du van : une feuille aimantée par contrat, six par page. */
 export class ContractBoard extends Board {
   constructor(count) {
     super(1400, 1000);
-    this.columns = Math.min(3, count);
-    this.rows = Math.ceil(count / this.columns);
+    this.slots = Math.min(SHEET.perPage, count);
+    this.pages = Math.ceil(count / SHEET.perPage);
+    this.columns = Math.min(3, this.slots);
+    this.rows = Math.ceil(this.slots / this.columns);
   }
 
+  /** Place de la feuille `i` d'une page, en pixels. */
   sheet(i) {
     const { columns, rows } = this;
     const width = (1400 - SHEET.gap * (columns + 1)) / columns;
@@ -144,14 +150,19 @@ export class ContractBoard extends Board {
     };
   }
 
-  /** `contracts` : voir `describe` dans contractBoard.js. */
-  draw(contracts) {
+  /** Coin qui tourne la page. */
+  get corner() {
+    return { x: 900, y: 16, width: 476, height: 86 };
+  }
+
+  /** `offers` : tous les contrats, voir offers.js. `page` : à partir de 0. */
+  draw(offers, page) {
     this.redraw((ctx) => {
       ctx.fillStyle = '#eef1f1';
       ctx.fillRect(0, 0, 1400, 1000);
       write(ctx, 'CONTRATS', 36, 80, 68, NAVY, { weight: 900 });
-      write(ctx, 'Choisissez, on y va !', 1364, 76, 40, '#4b6a86', { align: 'right', weight: 400 });
-      contracts.forEach((contract, i) => this.#sheet(ctx, contract, this.sheet(i)));
+      if (this.pages > 1) write(ctx, `Page ${page + 1} sur ${this.pages}  ▶`, 1364, 76, 44, '#4b6a86', { align: 'right' });
+      offers.slice(page * this.slots, (page + 1) * this.slots).forEach((offer, i) => this.#sheet(ctx, offer, this.sheet(i)));
     });
   }
 
@@ -168,30 +179,28 @@ export class ContractBoard extends Board {
     ctx.fillStyle = open ? '#c8402f' : '#6f777b';
     ctx.fill();
     const ink = open ? NAVY : '#6b7478';
+    const soft = open ? '#4b6a86' : ink;
     const left = x + 26;
     const inner = width - 52;
+    write(ctx, difficulty.toUpperCase(), left, y + 72, 30, soft, { width: inner });
     ctx.font = '900 46px Arial, sans-serif';
-    const titleLines = wrap(ctx, title, inner, 2);
-    titleLines.forEach((line, n) => write(ctx, line, left, y + 88 + n * 50, 46, ink, { weight: 900, width: inner }));
-    let at = y + 88 + titleLines.length * 50;
-    write(ctx, client, left, at, 32, open ? '#4b6a86' : ink, { width: inner });
-    at += 56;
-    ctx.font = '400 32px Arial, sans-serif';
-    const room = Math.floor((y + height - 190 - at) / 40);
-    if (room > 0) wrap(ctx, message, inner, room).forEach((line, n) => write(ctx, line, left, at + n * 40, 32, ink, { weight: 400 }));
-    write(ctx, 'Difficulté', left, y + height - 128, 30, ink, { weight: 400 });
-    pips(ctx, left + 172, y + height - 138, 13, 3, difficulty, open ? '#e0892b' : '#8d979b', '#cfd4d3');
-    const status = !open ? 'FERMÉ' : pay;
-    write(ctx, status, left, y + height - 40, 60, open ? GREEN : ink, { weight: 900, width: inner });
-    if (done) {
-      ctx.save();
-      ctx.translate(x + width - 88, y + height - 66);
-      ctx.rotate(-0.2);
-      ctx.strokeStyle = GREEN;
-      ctx.lineWidth = 6;
-      ctx.strokeRect(-72, -32, 144, 58);
-      write(ctx, 'FAIT', 0, 15, 46, GREEN, { align: 'center', weight: 900 });
-      ctx.restore();
-    }
+    const titleLines = wrap(ctx, title, inner, 3);
+    titleLines.forEach((line, n) => write(ctx, line, left, y + 128 + n * 50, 46, ink, { weight: 900, width: inner }));
+    let at = y + 128 + titleLines.length * 50;
+    write(ctx, client, left, at, 32, soft, { width: inner });
+    at += 58;
+    ctx.font = '400 34px Arial, sans-serif';
+    const room = Math.floor((y + height - 100 - at) / 44);
+    if (room > 0) wrap(ctx, message, inner, room).forEach((line, n) => write(ctx, line, left, at + n * 44, 34, ink, { weight: 400 }));
+    write(ctx, open ? pay : 'FERMÉ', left, y + height - 34, 60, open ? GREEN : ink, { weight: 900, width: done ? inner - 170 : inner });
+    if (!done) return;
+    ctx.save();
+    ctx.translate(x + width - 88, y + height - 58);
+    ctx.rotate(-0.2);
+    ctx.strokeStyle = GREEN;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(-72, -32, 144, 58);
+    write(ctx, 'FAIT', 0, 15, 46, GREEN, { align: 'center', weight: 900 });
+    ctx.restore();
   }
 }

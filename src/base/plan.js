@@ -1,27 +1,35 @@
 // Plan de la base, en mètres. Même repère que le quartier : la rue suit l'axe X.
 // Ce fichier ne crée rien en 3D, pour servir aussi aux tests.
+import { UPGRADES } from '../upgrades/catalogue.js';
 import { HOUSE, STREET_LAYOUT } from '../world.js';
 
 /** Van garé le long du trottoir du magasin, l'avant vers -X : sa porte latérale donne sur le magasin. */
 export const VAN = { x: -0.6, z: -2.8, length: 5.9, width: 2 };
 
-/** Magasin : `front` est le Z de la vitrine. Le reste du bâtiment est derrière, vers -Z. */
-export const SHOP = {
-  x: 0, front: -8, width: 8.4, depth: 7, height: 3.9, ceiling: 3.1, wall: 0.2, floor: 0.1, door: { width: 1.7, height: 2.35 },
-};
-
-/** Rayons, dans l'ordre du catalogue. `angle` : direction vers laquelle ils s'ouvrent (0 = vers la rue). */
+/** Un rayon du magasin. */
 export const SECTION = { width: 2.6, depth: 0.62, height: 2.75 };
-const BACK = SHOP.front - SHOP.depth + SHOP.wall;
-const SIDE = SHOP.width / 2 - SHOP.wall;
-export const SECTIONS = [
-  { x: -1.4, z: BACK, angle: 0 },
-  { x: 1.4, z: BACK, angle: 0 },
-  { x: -SIDE, z: BACK + 2.35, angle: Math.PI / 2 },
-  { x: SIDE, z: BACK + 2.35, angle: -Math.PI / 2 },
-  { x: -SIDE, z: BACK + 5, angle: Math.PI / 2 },
-];
-export const COUNTER = { x: 3.05, z: SHOP.front - 1.55, width: 0.65, depth: 1.7, height: 1 };
+const FRONT = -8; // Z de la vitrine. Le reste du bâtiment est derrière, vers -Z.
+
+/**
+ * Magasin pour ce nombre de rayons : deux au fond, puis une rangée de deux à chaque pas en plus.
+ * Le bâtiment s'allonge avec le catalogue. `sections` : `angle` est la direction vers laquelle le rayon s'ouvre.
+ */
+export function planShop(count) {
+  const [width, wall] = [8.4, 0.2];
+  const rows = Math.max(1, Math.ceil((count - 2) / 2));
+  const depth = 4.35 + rows * 2.65;
+  const back = FRONT - depth + wall;
+  const side = width / 2 - wall;
+  const sections = Array.from({ length: count }, (_, i) => {
+    const left = i % 2 === 0 ? -1 : 1;
+    if (i < 2) return { x: left * 1.4, z: back, angle: 0 };
+    return { x: left * side, z: back + 2.35 + Math.floor((i - 2) / 2) * 2.65, angle: (-left * Math.PI) / 2 };
+  });
+  return { x: 0, front: FRONT, width, depth, height: 3.9, ceiling: 3.1, wall, floor: 0.1, door: { width: 1.7, height: 2.35 }, sections };
+}
+
+export const SHOP = planShop(UPGRADES.length);
+export const COUNTER = { x: 3.05, z: FRONT - 1.55, width: 0.65, depth: 1.7, height: 1 };
 
 const HOUSES = [
   { x: -9.4, side: -1, height: 5.8, wall: 'plaster', tint: 0xf2eadb, roof: 0x6f747c, door: 0x2f4258, shutters: 0x5f7480 },
@@ -35,7 +43,7 @@ const HOUSES = [
 export const BASE_STREET = {
   ...STREET_LAYOUT,
   halfLength: 15,
-  halfWidth: 17,
+  halfWidth: Math.max(17, SHOP.depth - SHOP.front + 2),
   houses: HOUSES,
   house: HOUSE,
   lamps: [[-6.2, -1], [5, -1], [-1, 1]],
@@ -56,9 +64,8 @@ export function sectionCenter({ x, z, angle }, out = SECTION.depth / 2) {
   return { x: x + Math.sin(angle) * out, z: z + Math.cos(angle) * out };
 }
 
-/** Obstacles de la base, en plus de ceux de la rue. `sections` : nombre de rayons occupés. */
-export function baseColliders(sections) {
-  const { x, front, width, depth, wall, door } = SHOP;
+/** Obstacles de la base, en plus de ceux de la rue. */
+export function baseColliders({ x, front, width, depth, wall, door, sections } = SHOP) {
   const middle = front - depth / 2;
   const panel = (width - door.width) / 2;
   const boxes = [
@@ -70,7 +77,7 @@ export function baseColliders(sections) {
     boxes.push(around(x + side * (width / 2 - wall / 2), middle, wall, depth));
     boxes.push(around(x + side * (door.width / 2 + panel / 2), front - wall / 2, panel, wall));
   }
-  for (const section of SECTIONS.slice(0, sections)) {
+  for (const section of sections) {
     const { x: cx, z: cz } = sectionCenter(section);
     const turned = section.angle !== 0;
     boxes.push(around(cx, cz, turned ? SECTION.depth : SECTION.width, turned ? SECTION.width : SECTION.depth));

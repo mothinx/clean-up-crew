@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { createHouses } from '../houses.js';
 import { createStreet } from '../street.js';
-import { UPGRADES } from '../upgrades/catalogue.js';
 import { STREET_LAYOUT } from '../world.js';
 import { ContractDoor } from './contractDoor.js';
 import { createBaseMaterials } from './materials.js';
+import { createOffers } from './offers.js';
 import { Panel } from './panel.js';
 import { BASE_STREET, SHOP, START, VAN, baseColliders } from './plan.js';
-import { Products } from './products.js';
+import { Products } from './products/index.js';
 import { Sections } from './sections.js';
 import { createShop } from './shop.js';
 import { aimAt } from './stations.js';
@@ -36,7 +36,7 @@ function addLight(scene, city) {
     scene.add(light);
   };
   // Portées courtes : ces lampes n'éclairent pas la rue à travers les murs.
-  for (const side of [-1, 1]) lamp(0xfff1dc, 4.5, 6, SHOP.x + side * 1.7, 2, SHOP.front - 3.4);
+  for (const side of [-1, 1]) lamp(0xfff1dc, 4.5, SHOP.depth, SHOP.x + side * 1.7, 2, SHOP.front - SHOP.depth / 2);
   lamp(0xf2f6ff, 2.2, 2.6, VAN.x + 0.6, 2.0, VAN.z - 0.35);
 }
 
@@ -55,13 +55,12 @@ function createForecourt(material) {
 export class Base {
   /**
    * `city`, `skyline`, `materials` : la scène, la ville au loin et les matières du quartier, réutilisées ici.
-   * `offers()` : les contrats proposés. `accept(id)` : appelé quand le joueur en choisit un.
+   * `accept(contract)` : appelé quand le joueur choisit un contrat sur le tableau.
    */
-  constructor({ camera, city, skyline, materials, anisotropy, progress, offers, accept }) {
+  constructor({ camera, city, skyline, materials, anisotropy, progress, accept }) {
     this.camera = camera;
     this.panel = new Panel();
     this.scene = new THREE.Scene();
-    this.start = START;
     addLight(this.scene, city);
     const horizon = new THREE.Mesh(skyline.geometry, skyline.material);
     horizon.renderOrder = skyline.renderOrder;
@@ -69,16 +68,17 @@ export class Base {
 
     const street = createStreet(this.scene, BASE_STREET, anisotropy, materials.street);
     const houses = createHouses(this.scene, anisotropy, { houses: BASE_STREET.houses, materials: materials.houses });
-    this.colliders = [...street.colliders, ...houses.colliders, ...baseColliders(UPGRADES.length)];
+    /** Le décor, pour la liste des lieux de main.js. */
+    this.place = { scene: this.scene, start: START, colliders: [...street.colliders, ...houses.colliders, ...baseColliders()] };
 
     const own = createBaseMaterials(materials.houses);
     const products = new Products(own);
     const van = createVan(own);
     van.position.set(VAN.x, 0, VAN.z);
     this.gear = new VanGear(van, products, progress);
-    this.door = new ContractDoor(van, offers, accept);
+    this.door = new ContractDoor(van, () => createOffers(progress), accept);
     this.sections = new Sections(products, progress);
-    this.scene.add(createShop(own, UPGRADES.length), this.sections.group, van);
+    this.scene.add(createShop(own), this.sections.group, van);
     this.scene.add(createForecourt(materials.street.paving));
     this.stations = [...this.door.stations, ...this.sections.stations];
 

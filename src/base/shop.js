@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { box } from '../houses.js';
 import { tube, turned } from '../tools/parts.js';
 import { Kit, label } from './kit.js';
-import { COUNTER, SECTION, SECTIONS, SHOP } from './plan.js';
+import { COUNTER, SECTION, SHOP } from './plan.js';
 import { SHOP_SIGN, createShopSign } from './signs.js';
 
 // Le magasin d'équipement : bâtiment, intérieur et meubles des rayons, sans la marchandise.
@@ -13,8 +13,8 @@ const DARK = 0x23282b;
 const OAK = 0xd0a878;
 const STEEL = 0xaeb4b7;
 
-/** Emplacements d'un rayon, dans son repère : un par niveau. */
-export const SHELF = { height: 0.28, z: 0.34, spots: [-0.82, 0, 0.82] };
+/** Tablette d'un rayon, dans son repère. */
+export const SHELF = { height: 0.28, z: 0.34, width: 2.46 };
 
 export function sectionMatrix({ x, z, angle }) {
   return new THREE.Matrix4().makeRotationY(angle).setPosition(x, SHOP.floor, z);
@@ -83,7 +83,7 @@ function addBuilding(kit) {
 
   // Dalles lumineuses au plafond.
   for (const px of [-2.2, 0, 2.2]) {
-    for (const z of [front - 2, front - 4.6]) {
+    for (let z = front - 2; z > back + 1.5; z -= 2.6) {
       kit.add('paint', box(1.24, 0.04, 0.34), { at: [x + px, ceiling - 0.02, z], color: 0xdfe2e2 });
       kit.add('light', box(1.16, 0.01, 0.26), { at: [x + px, ceiling - 0.045, z] });
     }
@@ -126,9 +126,8 @@ function addCounter(kit) {
 }
 
 /** Cartons et seaux dans les coins libres de l'entrée. */
-function addStock(kit, sections) {
+function addStock(kit) {
   const { floor, front } = SHOP;
-  if (sections > 4) return; // Le cinquième rayon prend cette place.
   const carton = (w, h, d, x, y, z, turn) => {
     const parent = new THREE.Matrix4().makeRotationY(turn).setPosition(x, floor + y, z);
     kit.add('matte', new RoundedBoxGeometry(w, h, d, 2, 0.006), { at: [0, h / 2, 0], color: 0xb48b5d, parent });
@@ -144,12 +143,11 @@ function addStock(kit, sections) {
   });
 }
 
-/** `sections` : nombre de rayons à installer. */
-export function createShop(materials, sections) {
+export function createShop(materials) {
   const kit = new Kit();
   addBuilding(kit);
-  SECTIONS.slice(0, sections).forEach((section) => addSectionUnit(kit, section));
+  for (const section of SHOP.sections) addSectionUnit(kit, section);
   addCounter(kit);
-  addStock(kit, sections);
+  addStock(kit);
   return kit.build({ ...materials, sign: new THREE.MeshStandardMaterial({ map: createShopSign(), roughness: 0.6 }) });
 }

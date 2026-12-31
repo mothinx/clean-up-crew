@@ -8,7 +8,8 @@ const ray = new THREE.Ray();
 const point = new THREE.Vector3();
 
 /**
- * Ce que le joueur regarde, ou null. `stations` : [{ box, indoor }], où `box` est un volume simple
+ * Ce que le joueur regarde, ou null. `stations` : [{ box, indoor, describe, act }], où `box` est un volume simple,
+ * `describe()` sa fiche (voir panel.js, null si elle n'a rien à montrer), `act()` l'effet de la touche E
  * et `indoor` dit s'il est dans le magasin : on ne vise rien à travers la vitrine.
  */
 export function aimAt(camera, stations) {
