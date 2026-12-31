@@ -47,6 +47,7 @@ function createMaterials(anisotropy) {
       map: createInteriors(anisotropy),
       roughness: 0.05,
       metalness: 0.45,
+      userData: { glow: 0xffb45e }, // S'allume quand le lieu revit (revival/colours.js).
     }),
     mask: new THREE.MeshBasicMaterial({
       colorWrite: false,

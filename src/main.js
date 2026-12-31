@@ -18,6 +18,7 @@ import { placeOf } from './places/index.js';
 import { Worlds } from './places/worlds.js';
 import { Player } from './player.js';
 import { Progress } from './progress.js';
+import { Reviving } from './revival/index.js';
 import { REWARDS, rewardSounds } from './rewards.js';
 import { WishDisplay } from './tips/wishList.js';
 import { TOOLS } from './tools/index.js';
@@ -102,6 +103,7 @@ const workSystems = [
   collecting,
   hunt, // Après `collecting` : son message pour la touche E passe devant.
   job,
+  new Reviving(camera, () => workSystems), // Après ceux qui posent les taches et les détritus.
 ];
 
 // Un lieu : { scene, colliders, start: { x, z, yaw }, systems, hands }. `hands` est l'outil en main, s'il y en a un.
@@ -280,6 +282,7 @@ if (import.meta.env.MODE !== 'production') {
     THREE, renderer, camera, progress, litter: collecting.litter, hunt,
     get scene() { return place.scene; },
     get world() { return place; },
-    cleaning, player, sounds, base, startContract, showBase, state: () => state,
+    systems: workSystems,
+    contracts: CONTRACTS, cleaning, player, sounds, base, startContract, showBase, state: () => state,
   };
 }

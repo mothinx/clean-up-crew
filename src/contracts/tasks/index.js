@@ -10,6 +10,7 @@ import { stains } from './stains.js';
  * Pour en ajouter une : son fichier ici, une ligne dans TASKS, et un système dans la liste de main.js avec
  * `task` (sa clé dans TASKS), load(éléments) et `done`. Il prévient de chaque élément fini avec
  * job.complete(clé, éléments). La liste des contrats, la paie et le bilan suivent sans changement.
+ * Ses `chores`, [{ position, isDone() }], ranimeront les alentours de chaque élément fini (voir ../../revival/life.js).
  */
 export const TASKS = {
   stains,

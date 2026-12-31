@@ -10,6 +10,11 @@ export const alleyPlace = {
   start: START,
   bounds: BOUNDS,
   wasteZones: ZONES,
+  // Ils sortent par la porte au fond de la cour.
+  walks: [
+    [[3, -7.2], [3, -2.5], [5, 3.2], [-8, 3.2]],
+    [[3, -7.2], [3, -2], [6, 4.2], [12, 4.2]],
+  ],
   groundHeight,
   shape: alleyShape,
   build(scene, { anisotropy, materials }) {

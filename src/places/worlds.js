@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Revival } from '../revival/index.js';
 import { createSkyline } from '../skyline.js';
 import { createDaylight } from '../street.js';
 import { PLACES, placeOf } from './index.js';
@@ -33,6 +34,7 @@ export class Worlds {
     const { start, wasteZones, groundHeight } = place;
     const built = place.build(scene, { anisotropy: this.#anisotropy, materials: this.city?.materials });
     const world = { place, scene, start, wasteZones, groundHeight, ...built };
+    world.revival = new Revival(world);
     this.#built.set(place, world);
     return world;
   }
