@@ -92,6 +92,7 @@ export class Hud {
       pick: () => `E : ramasser (${LITTER_TYPES[target.item.type]})`,
       full: () => 'Sac plein : videz-le dans une zone de déchets',
       throw: () => `E : jeter ${carried} détritus`,
+      find: () => 'E : ramasser cet objet rare',
       empty: () => 'Sac vide : ramassez des détritus avec E',
     };
     setText($('action'), target ? messages[target.action]() : '');

@@ -7,6 +7,9 @@ import { CONTRACTS, findContract } from './contracts/index.js';
 import { Job } from './contracts/job.js';
 import { createPaySummary } from './contracts/summary.js';
 import { loadTasks } from './contracts/tasks/index.js';
+import { createCollection, showFind } from './finds/display.js';
+import { Hunt } from './finds/hunt.js';
+import { collectFind } from './finds/index.js';
 import { fadeIn } from './fade.js';
 import { Hud, formatTime } from './hud.js';
 import { Input } from './input.js';
@@ -61,10 +64,19 @@ const equipment = new Equipment(TOOLS, (id) => progress.upgradeLevel(id));
 const moneyDisplay = new MoneyDisplay(progress);
 const job = new Job(progress);
 job.onComplete(({ pay }) => moneyDisplay.showGain(pay));
+const refreshShadows = () => { renderer.shadowMap.needsUpdate = true; };
 const collecting = new Collecting({
-  camera, hud, anisotropy, equipment,
-  refreshShadows: () => { renderer.shadowMap.needsUpdate = true; },
+  camera, hud, anisotropy, equipment, refreshShadows,
   onDone: (elements) => job.complete('litter', elements),
+});
+const hunt = new Hunt({
+  camera, hud, progress, refreshShadows,
+  onFound: (find) => {
+    const { isNew, pay } = collectFind(find, progress, job);
+    moneyDisplay.showGain(pay);
+    showFind(find, isNew);
+  },
+  random: measuring ? () => 0 : Math.random, // La mesure cache toujours le même objet au même endroit.
 });
 const cleaning = new Cleaning({
   camera, hud, player, equipment, sounds,
@@ -78,13 +90,14 @@ const base = new Base({
 
 // Une fonctionnalité du jeu : reset() en arrivant dans un lieu, update(dt, input) quand on joue et, au besoin,
 // enter(lieu) avant ce reset(), animate(dt) hors pause, stop() quand la partie s'arrête, leave() quand on quitte
-// le lieu, interact(), selectTool(index) et cycleTool(pas) pour les touches. Un système qui fait le travail d'un contrat
-// a aussi `task`, load(éléments), `done`, vrai quand tout est fini, et `chores` : voir contracts/tasks/index.js.
+// le lieu, interact() (vrai si la touche E a servi), selectTool(index) et cycleTool(pas) pour les touches.
+// Un système qui fait le travail d'un contrat a aussi `task`, load(éléments) et `done`, vrai quand tout est fini : voir contracts/tasks/index.js.
 // Le joueur passe en premier : la visée des autres dépend de sa position.
 const workSystems = [
   player,
   cleaning,
   collecting,
+  hunt, // Après `collecting` : son message pour la touche E passe devant.
   job,
   new Reviving(camera, () => workSystems), // Après ceux qui posent les taches et les détritus.
 ];
@@ -108,7 +121,8 @@ const input = new Input({
   onJump: () => player.jump.press(),
   onSelectTool: (index) => tellSystems('selectTool', index),
   onCycleTool: (step) => tellSystems('cycleTool', step),
-  onInteract: () => tellSystems('interact'),
+  // Un seul système répond à E : le dernier de la liste, dont le message passe aussi devant.
+  onInteract: () => place.systems.findLast((system) => system.interact?.()),
 });
 
 /** Appelle `action` sur les fonctionnalités du lieu qui la proposent. */
@@ -123,6 +137,7 @@ function goTo(next, contract) {
   tellSystems('enter', place);
   if (contract) {
     loadTasks(contract, place.systems);
+    hunt.load(contract);
     job.contract = contract;
   }
   reset();
@@ -149,6 +164,7 @@ function showBase() {
   hud.showMenu({
     title: 'Clean Up Crew',
     text: 'Choisissez un contrat sur la porte du van, nettoyez le quartier, puis dépensez votre paie dans le magasin d’équipement.',
+    content: createCollection(progress),
     button: 'Jouer',
     controls: true,
   });
@@ -215,7 +231,7 @@ resize();
 showBase();
 // Prépare les shaders du quartier pendant le menu : le premier contrat démarre sans à-coup.
 if (!measuring) {
-  for (const system of [cleaning, collecting]) system.enter(city);
+  for (const system of [cleaning, collecting, hunt]) system.enter(city);
   renderer.compileAsync(city.scene, camera);
 }
 
@@ -258,7 +274,7 @@ if (measuring) {
 // Accès pour les tests automatiques, absent du jeu publié.
 if (import.meta.env.MODE !== 'production') {
   window.__game = {
-    THREE, renderer, camera, progress, litter: collecting.litter,
+    THREE, renderer, camera, progress, litter: collecting.litter, hunt,
     get scene() { return place.scene; },
     get world() { return place; },
     systems: workSystems,
