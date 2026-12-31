@@ -9,8 +9,8 @@ export const ZONES = [
 ];
 
 /** Vrai si ce point du sol est sur une dalle, avec un peu de marge : rien ne doit y pousser. */
-export function inWasteZone(x, z, margin = 0.12) {
-  return ZONES.some((zone) => {
+export function inWasteZone(x, z, zones = ZONES, margin = 0.12) {
+  return zones.some((zone) => {
     const dx = x - zone.x;
     const dz = z - zone.z;
     const across = dx * Math.cos(zone.angle) - dz * Math.sin(zone.angle);

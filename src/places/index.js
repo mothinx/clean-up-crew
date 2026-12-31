@@ -1,4 +1,5 @@
 import { neighbourhood } from './neighbourhood.js';
+import { park } from './park/index.js';
 
 /**
  * Lieux où un contrat peut se passer. Un contrat nomme le sien avec `place: id`, ou rien pour le premier.
@@ -13,6 +14,7 @@ import { neighbourhood } from './neighbourhood.js';
  */
 export const PLACES = [
   neighbourhood,
+  park,
 ];
 
 export function placeOf({ place = PLACES[0].id }) {
