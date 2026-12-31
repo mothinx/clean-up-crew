@@ -10,16 +10,12 @@ export class Collecting {
     this.hud = hud;
     this.refreshShadows = refreshShadows;
     this.onThrown = onThrown;
-<<<<<<< HEAD
-    this.litter = new Litter(createLitterMaterial(anisotropy), () => equipment.bagSize(BAG_SIZE));
+    this.litter = new Litter(createLitterMaterial(anisotropy), () => equipment.stat('bagSize', BAG_SIZE));
   }
 
   /** Change de lieu, voir places/worlds.js. */
   enter(world) {
     this.litter.enter(world);
-=======
-    this.litter = new Litter(scene, world, createLitterMaterial(anisotropy), () => equipment.stat('bagSize', BAG_SIZE));
->>>>>>> origin/claude/project-thread-4hlou7
   }
 
   get done() {
