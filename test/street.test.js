@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { STAINS } from '../src/stains.js';
+import { CONTRACTS } from '../src/contracts/index.js';
 import { buildStreet } from '../src/street.js';
 import { HALF_LENGTH, HALF_WIDTH, STREET_LAYOUT, groundHeight } from '../src/world.js';
 
+const STAINS = CONTRACTS.flatMap(({ tasks }) => tasks.stains ?? []);
 const { geometries, colliders, targets } = buildStreet(STREET_LAYOUT);
 const material = new THREE.MeshBasicMaterial();
 const visible = [...geometries].filter(([name]) => name !== 'leaves').map(([, geometry]) => new THREE.Mesh(geometry, material));

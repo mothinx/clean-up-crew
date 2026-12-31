@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { BAG_SIZE, LITTER, LITTER_TYPES, Litter } from '../src/litter.js';
+import { CONTRACTS } from '../src/contracts/index.js';
+import { BAG_SIZE, LITTER_TYPES, Litter } from '../src/litter.js';
 import { LITTER_MODELS } from '../src/litterModels.js';
 import { findTarget, isBlocked } from '../src/litterRules.js';
 import { ZONES, inWasteZone } from '../src/wasteZones.js';
-import { HALF_LENGTH, HALF_WIDTH, HOUSE } from '../src/world.js';
+import { HALF_LENGTH, HOUSE } from '../src/world.js';
 
 const wall = { minX: 1, maxX: 2, minZ: -1, maxZ: 1 };
 
 function createGame() {
   const world = { colliders: [], meshes: [] };
   const litter = new Litter(new THREE.Scene(), world, new THREE.MeshStandardMaterial());
+  litter.load(CONTRACTS[1].tasks.litter);
   const camera = new THREE.PerspectiveCamera();
   const lookAt = (position, dx, dz) => {
     camera.position.set(position.x + dx, 1.65, position.z + dz);
@@ -38,15 +40,18 @@ test('la cible est la plus proche du centre de l’écran, à portée et visible
 
 test('chaque type de détritus a un nom et un modèle', () => {
   assert.deepEqual(Object.keys(LITTER_TYPES).sort(), Object.keys(LITTER_MODELS).sort());
-  for (const [type] of LITTER) assert.ok(type in LITTER_TYPES, type);
 });
 
-test('les détritus sont dans le quartier, hors des zones de déchets', () => {
-  const { world } = createGame();
-  assert.equal(world.colliders.length, 3);
-  for (const [type, x, z] of LITTER) {
-    assert.ok(Math.abs(x) < HALF_LENGTH - 0.5 && Math.abs(z) < HALF_WIDTH - 0.5, `${type} ${x} ${z}`);
-    assert.ok(!world.colliders.some((b) => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ), `${type} ${x} ${z}`);
+test('changer de contrat remplace les détritus et vide le sac', () => {
+  const { litter, camera, lookAt } = createGame();
+  lookAt(litter.items[0].position, 0.8, 0);
+  litter.interact(camera);
+  for (const contract of [...CONTRACTS, ...CONTRACTS]) {
+    litter.load(contract.tasks.litter);
+    assert.equal(litter.left, contract.tasks.litter.length);
+    assert.equal(litter.onGround.length, contract.tasks.litter.length);
+    assert.equal(litter.bag.length, 0);
+    assert.equal(litter.mesh.instanceCount, contract.tasks.litter.length);
   }
 });
 

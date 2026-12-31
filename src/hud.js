@@ -15,7 +15,8 @@ function setText(element, text) {
 }
 
 export class Hud {
-  constructor(onPlay) {
+  /** `onButton` : bouton principal d'un menu. `onQuit` : quitter le contrat, depuis la pause. */
+  constructor({ onButton, onQuit }) {
     this.items = TOOLS.map(({ short }, index) => {
       const item = document.createElement('li');
       const key = document.createElement('b');
@@ -24,7 +25,8 @@ export class Hud {
       $('tools').append(item);
       return item;
     });
-    $('play').addEventListener('click', onPlay);
+    $('play').addEventListener('click', onButton);
+    $('quit').addEventListener('click', onQuit);
   }
 
   setTool(index) {
@@ -32,6 +34,8 @@ export class Hud {
   }
 
   setProgress(left, total) {
+    $('progress').hidden = total === 0;
+    if (total === 0) return;
     setText($('remaining'), `${left} / ${total}`);
     $('bar-fill').style.width = `${(1 - left / total) * 100}%`;
   }
@@ -64,6 +68,8 @@ export class Hud {
 
   /** Compteur de détritus, contenu du sac et flèche vers ce qui reste à faire. */
   setLitter({ left, total, bag }, target) {
+    $('litter').hidden = total === 0;
+    if (total === 0) return;
     setText($('litter-remaining'), `${left} / ${total}`);
     $('litter-fill').style.width = `${(1 - left / total) * 100}%`;
     setText($('litter-bag'), `Sac : ${bag.length} / ${BAG_SIZE}`);
@@ -91,23 +97,24 @@ export class Hud {
     this.setError('');
   }
 
-  showPause() {
-    this.#showOverlay('Pause', 'Il reste du nettoyage à faire.', 'Reprendre', true);
-  }
-
-  showVictory(seconds, total, litter) {
-    this.#showOverlay('Quartier nettoyé !', `Bravo, vous avez nettoyé les ${total} taches et jeté les ${litter} détritus en ${formatTime(seconds)}.`, 'Rejouer', false);
+  /**
+   * Affiche un menu. `button` : texte du bouton principal, absent sans lui. `content` : élément propre à ce menu.
+   * `controls` : rappelle les touches. `quit` : propose de quitter le contrat.
+   */
+  showMenu({ title, text, button = '', content = '', controls = false, quit = false }) {
+    setText($('overlay-title'), title);
+    setText($('overlay-text'), text);
+    $('overlay-content').replaceChildren(content);
+    setText($('play'), button);
+    $('play').hidden = !button;
+    $('controls').hidden = !controls;
+    $('quit').hidden = !quit;
+    $('hud').hidden = true;
+    $('overlay').hidden = false;
+    $('overlay').scrollTop = 0;
   }
 
   setError(message) {
     setText($('overlay-error'), message);
-  }
-
-  #showOverlay(title, text, button, controls) {
-    setText($('overlay-title'), title);
-    setText($('overlay-text'), text);
-    setText($('play'), button);
-    $('controls').hidden = !controls;
-    $('overlay').hidden = false;
   }
 }

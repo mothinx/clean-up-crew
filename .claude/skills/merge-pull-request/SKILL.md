@@ -72,7 +72,7 @@ Règle à viser : **ajouter un élément, c'est ajouter un fichier.** Au pire, u
 | Fichier commun | Pourquoi il est en conflit | Découpage |
 | --- | --- | --- |
 | Modèles (`src/litterModels.js`, `src/houses.js`…) | Plusieurs modèles dans un seul fichier | Un dossier par famille, un fichier par modèle (forme, matière, dessin), un index d'une ligne par modèle |
-| Listes (`LITTER`, `STAINS`…) | Tout le monde ajoute à la fin | Séparer les données du code. Une entrée par ligne, rangée par type ou par lieu, pas à la suite |
+| Listes (`CONTRACTS`, `ZONES`…) | Tout le monde ajoute à la fin | Séparer les données du code. Une entrée par ligne, rangée par type ou par lieu, pas à la suite |
 | `src/input.js` | Un paramètre et un `if` de plus par touche | Une table code de touche → action, remplie par chaque fonctionnalité, qui refuse une touche déjà prise |
 | `index.html`, `src/hud.js`, `src/style.css` | Chaque affichage ajoute son bloc | Chaque fonctionnalité crée son élément et a son fichier de style |
 | `test/logic.test.js` | Tests de plusieurs sujets à la suite | Un fichier de test par module : `test/jump.test.js`, `test/crouch.test.js` |
