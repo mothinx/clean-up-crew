@@ -1,5 +1,6 @@
 // Équilibrage : ce que rapporte chaque travail, en euros entiers. À ajuster ici sans toucher au reste.
 // La prime de chaque contrat est dans son fichier (`bonus`, dans src/contracts/).
+// Le prix des upgrades est avec leur effet, dans src/upgrades/catalogue.js.
 
 /** Par tache nettoyée, selon sa sorte (STAIN_TYPES, dans stains.js). */
 export const STAIN_PAY = {

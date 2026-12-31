@@ -14,6 +14,7 @@ import { Player } from './player.js';
 import { Progress } from './progress.js';
 import { createSkyline } from './skyline.js';
 import { TOOLS } from './tools/index.js';
+import { Equipment } from './upgrades/equipment.js';
 import { createVolumeControl } from './volume.js';
 import { createWorld } from './world.js';
 
@@ -44,19 +45,20 @@ scene.add(camera);
 const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 const world = createWorld(scene, anisotropy);
 const player = new Player(camera, world.colliders);
-// La mesure de performance ne touche pas à la sauvegarde.
+// La mesure ignore la sauvegarde : des outils améliorés la fausseraient.
 const progress = measuring ? new Progress(null) : new Progress();
+const equipment = new Equipment(TOOLS, (id) => progress.upgradeLevel(id));
 const moneyDisplay = new MoneyDisplay(progress);
 const job = new Job(progress);
 job.onComplete(({ pay }) => moneyDisplay.showGain(pay));
 const collecting = new Collecting({
-  scene, camera, world, hud, anisotropy,
+  scene, camera, world, hud, anisotropy, equipment,
   refreshShadows: () => { renderer.shadowMap.needsUpdate = true; },
   onDone: (elements) => job.complete('litter', elements),
 });
 createSkyline(scene, anisotropy);
 const cleaning = new Cleaning({
-  scene, camera, world, hud, player, sounds,
+  scene, camera, world, hud, player, equipment, sounds,
   onDone: (elements) => job.complete('stains', elements),
 });
 

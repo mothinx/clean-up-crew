@@ -187,7 +187,7 @@ export class Effects {
 
   /** `hit` : point touché, ou null si l'outil est utilisé dans le vide. `nozzle` : départ du jet, ou null. */
   use(dt, tool, camera, hit, nozzle) {
-    if (nozzle) this.#updateJet(dt, camera, hit, tool.reach, nozzle);
+    if (nozzle) this.#updateJet(dt, camera, hit, tool, nozzle);
     if (!hit) return;
     for (const name in tool.particles) {
       const kind = KINDS[name];
@@ -198,7 +198,7 @@ export class Effects {
     }
   }
 
-  #updateJet(dt, camera, hit, reach, nozzle) {
+  #updateJet(dt, camera, hit, { reach, width: scale }, nozzle) {
     const target = hit ? this.#target.copy(hit.point) : camera.localToWorld(this.#target.set(0, 0, -reach));
     this.#z.subVectors(target, nozzle);
     const length = this.#z.length();
@@ -209,7 +209,7 @@ export class Effects {
     this.#y.subVectors(camera.position, nozzle);
     this.#x.crossVectors(this.#y, this.#z).normalize();
     this.#y.crossVectors(this.#z, this.#x);
-    const width = Math.min(0.42, 0.1 + length * 0.05) * (0.94 + Math.random() * 0.12);
+    const width = scale * Math.min(0.42, 0.1 + length * 0.05) * (0.94 + Math.random() * 0.12);
     this.#basis.makeBasis(this.#x.multiplyScalar(width), this.#y, this.#z.multiplyScalar(length)).setPosition(nozzle);
     this.jet.matrix.copy(this.#basis);
     this.jet.matrixWorldNeedsUpdate = true;
