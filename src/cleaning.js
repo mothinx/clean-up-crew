@@ -10,7 +10,7 @@ const CENTER = new THREE.Vector2();
 /** Nettoyer les taches : outil en main, visée, effets et affichage de la progression. */
 export class Cleaning {
   #raycaster = new THREE.Raycaster();
-  #hit = { point: new THREE.Vector3(), normal: new THREE.Vector3(), distance: 0 };
+  #hit = { point: new THREE.Vector3(), normal: new THREE.Vector3() };
   #nozzle = new THREE.Vector3();
   #toolIndex = 0;
 
@@ -89,7 +89,6 @@ export class Cleaning {
     if (!first) return null;
     hit.point.copy(first.point);
     hit.normal.copy(first.face.normal);
-    hit.distance = first.distance;
     return hit;
   }
 }
