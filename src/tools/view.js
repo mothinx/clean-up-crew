@@ -85,8 +85,8 @@ export class ToolView {
     this.#tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   }
 
-  /** `target` : point visé { point, normal } dans la ville, ou null. */
-  update(dt, { using, moving, camera, target }) {
+  /** `tool` : l'outil en main avec ses upgrades ; `width` élargit sa tête. `target` : point visé { point, normal } dans la ville, ou null. */
+  update(dt, { tool, using, moving, camera, target }) {
     this.time += dt;
     this.raise = Math.min(1, this.raise + dt * 3.5);
     this.#walk = damp(this.#walk, moving ? 1 : 0, 8, dt);
@@ -98,7 +98,7 @@ export class ToolView {
 
     const model = this.models[this.index];
     if (model.nozzle) this.#updateGun(dt, model, using);
-    else this.#updateHead(dt, model, using ? target : null, using, camera);
+    else this.#updateHead(dt, model, tool, using ? target : null, using, camera);
   }
 
   // L'outil traîne un peu derrière le regard, comme un objet lourd.
@@ -137,8 +137,7 @@ export class ToolView {
     );
   }
 
-  #updateHead(dt, { group, handle, fibers, root }, target, using, camera) {
-    const tool = TOOLS[this.index];
+  #updateHead(dt, { group, handle, fibers, root }, tool, target, using, camera) {
     const contact = this.#contact;
 
     if (target) {
@@ -155,6 +154,8 @@ export class ToolView {
     this.engage = damp(this.engage, target ? 1 : 0, 12, dt);
     this.stroke = using ? this.stroke + dt * tool.strokeSpeed : 0;
 
+    group.scale.setScalar(tool.width);
+    handle.scale.setScalar(1 / tool.width); // Le manche garde sa taille.
     group.position.copy(REST_HEAD);
     this.#carry(group.position);
     group.position.lerp(contact.point, this.engage);

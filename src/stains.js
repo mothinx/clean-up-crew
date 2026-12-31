@@ -13,14 +13,16 @@ class Stain {
   #local = new THREE.Vector3();
 
   constructor(definition, index) {
-    const { type, size, position, angle = 0, floor: isFloor, tag: tagStyle } = definition;
+    const { type, size, position, angle = 0, floor: isFloor, tag: tagStyle, level = 0 } = definition;
     this.definition = definition;
     this.type = STAIN_TYPES[type];
+    this.level = level;
+    this.name = level ? this.type.toughName : this.type.name;
     this.size = size;
     this.clean = false;
     const painting = paintStain(type, index + 1, tagStyle);
     this.mask = new StainMask(painting.mask, SIZE);
-    const { material, maskTexture } = createStainMaterial(painting, SIZE, this.type.tool !== 'broom');
+    const { material, maskTexture } = createStainMaterial(painting, SIZE, { wet: this.type.tool !== 'broom', level });
     this.texture = maskTexture;
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size).translate(0, 0, 0.012), material);
     this.mesh.position.fromArray(position);
