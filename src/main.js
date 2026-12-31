@@ -1,16 +1,20 @@
 import * as THREE from 'three';
+import { Sounds } from './audio.js';
 import { Cleaning } from './cleaning.js';
 import { Collecting } from './collecting.js';
 import { findContract } from './contracts/index.js';
 import { Job } from './contracts/job.js';
 import { createContractMenu } from './contracts/menu.js';
 import { createPaySummary } from './contracts/summary.js';
+import { loadTasks } from './contracts/tasks/index.js';
 import { Hud, formatTime } from './hud.js';
 import { Input } from './input.js';
 import { MoneyDisplay } from './money.js';
 import { Player } from './player.js';
 import { Progress } from './progress.js';
 import { createSkyline } from './skyline.js';
+import { TOOLS } from './tools/index.js';
+import { createVolumeControl } from './volume.js';
 import { createWorld } from './world.js';
 
 const params = new URLSearchParams(location.search);
@@ -18,6 +22,8 @@ const measuring = params.has('perf'); // ?perf : mesure de performance, voir per
 
 const hud = new Hud({ onButton: () => (state === 'won' ? showBase() : play()), onQuit: () => showBase() });
 const canvas = document.getElementById('game');
+const sounds = new Sounds(TOOLS.map(({ sound }) => sound));
+createVolumeControl(sounds);
 
 let renderer;
 try {
@@ -41,21 +47,22 @@ const player = new Player(camera, world.colliders);
 // La mesure de performance ne touche pas à la sauvegarde.
 const progress = measuring ? new Progress(null) : new Progress();
 const moneyDisplay = new MoneyDisplay(progress);
-const job = new Job({ progress, onGain: (amount) => moneyDisplay.showGain(amount) });
+const job = new Job(progress);
+job.onComplete(({ pay }) => moneyDisplay.showGain(pay));
 const collecting = new Collecting({
   scene, camera, world, hud, anisotropy,
   refreshShadows: () => { renderer.shadowMap.needsUpdate = true; },
-  onThrown: (count) => job.litterThrown(count),
+  onDone: (elements) => job.complete('litter', elements),
 });
 createSkyline(scene, anisotropy);
 const cleaning = new Cleaning({
-  scene, camera, world, hud, player,
-  onCleaned: (stain) => job.stainCleaned(stain),
+  scene, camera, world, hud, player, sounds,
+  onDone: (elements) => job.complete('stains', elements),
 });
 
 // Une fonctionnalité du jeu : reset() en début de contrat, update(dt, input) quand on joue et, au besoin,
-// load(contract) avant ce reset(), animate(dt) hors pause, stop() quand la partie s'arrête,
-// done quand son objectif est atteint.
+// animate(dt) hors pause et stop() quand la partie s'arrête. Un système qui fait le travail d'un contrat
+// a aussi `task`, load(éléments) et `done`, vrai quand tout est fini : voir contracts/tasks/index.js.
 // Le joueur passe en premier : la visée des autres dépend de sa position.
 const systems = [
   player,
@@ -82,7 +89,8 @@ const input = new Input({
 });
 
 function startContract(contract) {
-  for (const system of systems) system.load?.(contract);
+  loadTasks(contract, systems);
+  job.contract = contract;
   reset();
 }
 
@@ -95,6 +103,7 @@ function stopPlaying(nextState) {
   state = nextState;
   input.release();
   for (const system of systems) system.stop?.();
+  sounds.setPlaying(false);
 }
 
 /** Entre deux contrats : au démarrage, après la paie et quand le joueur quitte un contrat. */
@@ -114,6 +123,7 @@ function accept(contract) {
 }
 
 async function play() {
+  sounds.start();
   try {
     await canvas.requestPointerLock();
   } catch {
@@ -127,6 +137,7 @@ document.addEventListener('pointerlockchange', () => {
     if (accepted) startContract(accepted);
     accepted = null;
     state = 'playing';
+    sounds.setPlaying(true);
     hud.showGame();
   } else if (state === 'playing') {
     stopPlaying('paused');
@@ -200,5 +211,5 @@ if (measuring) {
 
 // Accès pour les tests automatiques, absent du jeu publié.
 if (import.meta.env.MODE !== 'production') {
-  window.__game = { THREE, renderer, scene, camera, litter: collecting.litter, world, progress, cleaning, player, accept, state: () => state };
+  window.__game = { THREE, renderer, scene, camera, litter: collecting.litter, world, sounds, progress, cleaning, player, accept, state: () => state };
 }

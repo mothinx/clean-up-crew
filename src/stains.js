@@ -6,18 +6,20 @@ import { MASK_SIZE as SIZE, paintStain } from './stainPainter.js';
 // Sous ce seuil, le reste disparaît tout seul : pas de chasse au dernier pixel.
 const CLEAN_THRESHOLD = 0.12;
 
-/** `tool` : l'outil le plus efficace. Les autres marchent aussi, mais lentement. `pay` : gain en euros une fois propre. */
+/** `tool` : l'outil le plus efficace. Les autres marchent aussi, mais lentement. Leur paie est dans balance.js. */
 export const STAIN_TYPES = {
-  moss: { name: 'Mousse', tool: 'washer', pay: 8 },
-  graffiti: { name: 'Graffiti', tool: 'washer', pay: 10 },
-  dust: { name: 'Poussière et feuilles', tool: 'broom', pay: 5 },
-  mud: { name: 'Boue', tool: 'mop', pay: 6 },
+  moss: { name: 'Mousse', tool: 'washer' },
+  graffiti: { name: 'Graffiti', tool: 'washer' },
+  dust: { name: 'Poussière et feuilles', tool: 'broom' },
+  mud: { name: 'Boue', tool: 'mop' },
 };
 
 class Stain {
   #local = new THREE.Vector3();
 
-  constructor({ type, size, position, angle = 0, floor: isFloor, tag: tagStyle }, index) {
+  constructor(definition, index) {
+    const { type, size, position, angle = 0, floor: isFloor, tag: tagStyle } = definition;
+    this.definition = definition;
     this.type = STAIN_TYPES[type];
     this.size = size;
     this.clean = false;
