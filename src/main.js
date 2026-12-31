@@ -18,6 +18,7 @@ import { placeOf } from './places/index.js';
 import { Worlds } from './places/worlds.js';
 import { Player } from './player.js';
 import { Progress } from './progress.js';
+import { REWARDS, rewardSounds } from './rewards.js';
 import { TOOLS } from './tools/index.js';
 import { Equipment } from './upgrades/equipment.js';
 import { createVolumeControl } from './volume.js';
@@ -36,7 +37,7 @@ const hud = new Hud({
   },
 });
 const canvas = document.getElementById('game');
-const sounds = new Sounds(TOOLS.map(({ sound }) => sound));
+const sounds = new Sounds([...TOOLS.map(({ sound }) => sound), ...rewardSounds()]);
 createVolumeControl(sounds);
 
 let renderer;
@@ -63,6 +64,7 @@ const equipment = new Equipment(TOOLS, (id) => progress.upgradeLevel(id));
 const moneyDisplay = new MoneyDisplay(progress);
 const job = new Job(progress);
 job.onComplete(({ pay }) => moneyDisplay.showGain(pay));
+for (const { listen } of REWARDS) listen({ job, progress }, (sound) => sounds.playOnce(sound));
 const refreshShadows = () => { renderer.shadowMap.needsUpdate = true; };
 const collecting = new Collecting({
   camera, hud, anisotropy, equipment, refreshShadows,

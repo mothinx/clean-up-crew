@@ -4,5 +4,6 @@ import { LITTER_PAY } from '../../balance.js';
 export const litter = {
   todo: (count) => `${count} détritus`,
   done: (count) => `${count} détritus jetés`,
+  sound: { url: new URL('../../sounds/litter.mp3', import.meta.url), level: 0.4 },
   pay: ([type]) => LITTER_PAY[type],
 };
