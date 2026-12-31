@@ -39,18 +39,16 @@ Ce qui pourrait mal se passer si cette pull request était fusionnée sur main s
 Les points à regarder en priorité, avec le fichier et la ligne.
 
 ## Performance
-Mode : AVEC GPU | SANS GPU (rendu logiciel). Machine, carte graphique, résolution, nombre et durée des mesures.
+Mode : AVEC GPU | SANS GPU (rendu logiciel). Machine, carte graphique, résolution, nombre de mesures.
 Verdict : tient | ne tient pas | non vérifié pour le budget de 8,33 ms par frame (120 FPS).
 
 | Métrique | Avant | Après | Écart | Budget 120 FPS |
 | --- | --- | --- | --- | --- |
 | Boucle CPU, médiane (ms) | | | | 8,33 |
 | Boucle CPU, p95 (ms) | | | | 8,33 |
-| Rendu GPU, médiane (ms) | | | | 8,33 |
-| Rendu GPU, p95 (ms) | | | | 8,33 |
-| Frames au-dessus du budget (%) | | | | 0 |
-| Draw calls par frame | | | | Sans objet |
-| Triangles par frame | | | | Sans objet |
+| GPU, médiane (ms) | | | | 8,33 |
+| GPU, p95 (ms) | | | | 8,33 |
+| Draw calls par frame, max | | | | Sans objet |
 ```
 
 ## Captures d'écran
@@ -90,33 +88,35 @@ L'objectif est 120 FPS : à chaque frame, la boucle de rendu a **8,33 ms** (1000
 
 ### Mesurer
 
-`npm run perf` compile la version de production, lance le jeu dans Chrome et mesure la boucle pendant 10 s, premier outil actif (3 fois dans la sandbox, une seule sur un ordinateur avec écran), sans changer le code du jeu ([scripts/measure-render-loop.mjs](../../../scripts/measure-render-loop.mjs)). Il affiche le mode, la machine et un tableau à reporter dans la pull request.
+Le test est dans le jeu ([src/perf.js](../../../src/perf.js)), chargé seulement avec `?perf` à la fin de l'adresse. Il rejoue un trajet fixe de 10 s de jeu, jet d'eau actif, après un passage d'échauffement non mesuré. Le trajet est toujours le même : les mesures d'une même machine se comparent.
 
+- **Claude** : `npm run perf` compile le jeu, lance ce test dans Chrome et affiche le résultat ([scripts/measure-render-loop.mjs](../../../scripts/measure-render-loop.mjs)). Lance-le sur `main` puis sur la branche. Dans la sandbox, il fait 3 mesures dans une petite image : prends la médiane.
+- **Julien** : ouvrir https://mothinx.github.io/clean-up-crew/?perf, une douzaine de secondes, rien à installer. Cette adresse montre `main`, donc seulement ce qui est déjà fusionné.
 - **Boucle CPU** : durée de chaque appel de la boucle (logique du jeu et envoi des commandes de rendu).
-- **Rendu GPU** : temps de calcul de la carte graphique pour la même frame. CPU et GPU travaillent en parallèle : chacun doit tenir dans 8,33 ms.
-- Dans la sandbox, mesure `main` et la branche sur la même machine, à la suite, avec la même taille de fenêtre. Pour une version sans ce script, sers-la et passe son adresse : `npm run perf -- http://localhost:4173/`.
-- Si le changement touche une autre scène ou un autre outil que ceux du script, adapte le script pour le couvrir et dis-le.
+- **GPU** : temps de calcul de la carte graphique pour la même frame. CPU et GPU travaillent en parallèle : chacun doit tenir dans 8,33 ms.
+- « Entre deux frames » dépend de l'écran : ne l'utilise pas pour juger un changement.
+- Si le changement touche une autre scène ou un autre outil, mesure-le aussi et dis comment.
 - Ajoute les métriques propres au changement : mémoire, temps de chargement, taille du build, latence réseau.
 
 ### Avec ou sans GPU
 
-Le script l'indique d'après le nom du moteur de rendu. Écris toujours le mode, et ne compare jamais des chiffres venant de deux machines ou de deux modes.
+Le résultat indique « logiciel, sans GPU » quand il n'y a pas de carte graphique. Écris toujours le mode, et ne compare jamais des chiffres venant de deux machines ou de deux modes.
 
 - **Avec GPU** (ordinateur) : compare CPU et GPU au budget et donne le verdict.
-- **Sans GPU** (sandbox cloud) : le processeur dessine l'image à la place de la carte graphique, donc ni les FPS ni le temps de rendu n'ont de sens. Compare seulement avant et après : boucle CPU, draw calls et triangles. Écris « Non mesuré : pas de GPU » pour le GPU et le verdict « non vérifié ». Si le changement touche le rendu (shaders, ombres, textures, résolution), demande à Julien une mesure sur son ordinateur : ouvrir le jeu avec `?perf` à la fin de l'adresse, si la version testée propose ce test. Rien à installer.
+- **Sans GPU** (sandbox cloud) : le processeur dessine l'image à la place de la carte graphique. Compare seulement avant et après : boucle CPU et draw calls. Écris « Non mesuré : pas de GPU » pour le GPU et le verdict « non vérifié ». Si le changement touche le rendu (shaders, ombres, textures, résolution), dis dans la pull request qu'il faudra le mesurer sur un ordinateur avec GPU.
 
-Sur l'ordinateur de Julien, **un seul lancement** suffit : mesure la branche une fois, puis compare au budget et à la référence ci-dessous. Ne relance pas le jeu pour affiner les chiffres.
+Sur l'ordinateur de Julien, **un seul lancement** suffit : compare-le au budget et à la référence ci-dessous. Ne relance pas le jeu pour affiner les chiffres.
 
 ### Interpréter
 
-- Le chronomètre est précis à 0,1 ms et les mesures varient d'une fois à l'autre. Signale une régression quand l'écart dépasse à la fois 0,2 ms et la variation entre les mesures (colonne « Min à max », s'il y en a plusieurs), et explique-la.
-- Signale toujours un p95 au-dessus de 8,33 ms avec GPU, et toute hausse des draw calls ou des triangles.
+- Le chronomètre est précis à 0,1 ms et les mesures varient d'une fois à l'autre. Signale une régression quand l'écart dépasse à la fois 0,2 ms et la variation entre les mesures, s'il y en a plusieurs, et explique-la.
+- Signale toujours un p95 au-dessus de 8,33 ms avec GPU, et toute hausse des draw calls.
 - N'invente ni n'estime jamais un chiffre. Si la mesure est impossible, écris « Non mesuré », la raison et comment la faire.
 - Si le changement ne peut pas affecter l'exécution du jeu, comme de la documentation, écris « Sans impact sur l'exécution » à la place du tableau.
 
 ### Référence sur l'ordinateur de Julien
 
-Mesurée le 31 décembre 2026 sur `main` (61ff50c), avec un autre script de même méthode : Radeon RX 9070 XT, Ryzen 7 9800X3D, Windows 11, Chrome 159, 3440 × 1440, écran 120 Hz, marche dans la rue avec le jet d'eau, 3 mesures de 10 s.
+Mesurée le 31 décembre 2026 sur `main` (61ff50c), avec un script externe de même méthode et un trajet proche : Radeon RX 9070 XT, Ryzen 7 9800X3D, Windows 11, Chrome 159, 3440 × 1440, écran 120 Hz, marche dans la rue avec le jet d'eau, 3 mesures de 10 s.
 
 | Métrique | Médiane, selon la mesure | p95, selon la mesure | Budget 120 FPS |
 | --- | --- | --- | --- |
