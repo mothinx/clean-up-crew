@@ -15,14 +15,17 @@ export class Cleaning {
   #nozzle = new THREE.Vector3();
   #toolIndex = 0;
 
-  constructor({ scene, camera, world, hud, player, equipment, sounds }) {
+  /** `onCleaned(stain)` : appelée quand une tache vient d'être finie. */
+  constructor({ scene, camera, world, hud, player, equipment, sounds, onCleaned }) {
+    this.scene = scene;
     this.camera = camera;
     this.world = world;
     this.hud = hud;
     this.player = player;
     this.equipment = equipment;
     this.sounds = sounds;
-    this.stains = createStains(scene);
+    this.onCleaned = onCleaned;
+    this.stains = [];
     this.toolView = new ToolView(camera.aspect);
     this.effects = new Effects(scene);
   }
@@ -40,6 +43,13 @@ export class Cleaning {
 
   cycleTool(step) {
     this.selectTool((this.#toolIndex + step + TOOLS.length) % TOOLS.length);
+  }
+
+  /** Remplace les taches par celles du contrat. */
+  load(contract) {
+    const previous = this.stains;
+    this.stains = createStains(this.scene, contract.stains);
+    for (const stain of previous) stain.dispose();
   }
 
   reset() {
@@ -60,9 +70,10 @@ export class Cleaning {
       effects.use(dt, tool, camera, target, toolView.nozzlePosition(camera, this.#nozzle));
       if (target) {
         for (const stain of stains) {
-          if (obstacle(stain, tool, equipment)) continue;
+          if (stain.clean || obstacle(stain, tool, equipment)) continue;
           const rate = stain.type.tool === tool.id ? tool.rate : tool.slowRate;
           stain.scrub(target.point, tool.radius, rate * dt);
+          if (stain.clean) this.onCleaned(stain);
         }
       }
     } else {
