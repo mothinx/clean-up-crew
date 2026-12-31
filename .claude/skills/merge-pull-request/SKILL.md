@@ -24,6 +24,8 @@ Fusionne une seule pull request à la fois. S'il y en a plusieurs, recommence to
    .claude/skills/merge-pull-request/conflits.sh origin/<branche>
    ```
 
+   Le compte porte sur tout l'historique. Pour un fichier déjà découpé (liste de l'étape 3), ne compte que les conflits arrivés depuis, en ajoutant le commit du découpage : `conflits.sh origin/<branche> <commit>`.
+
 4. Liste les autres pull requests ouvertes et leurs fichiers. Un découpage peut leur créer un conflit : tu devras les prévenir (étape 6).
 
 ## 2. Régler les conflits
@@ -57,29 +59,19 @@ Règle à viser : **ajouter un élément, c'est ajouter un fichier.** Au pire, u
 
 | Fichier commun | Pourquoi il est en conflit | Découpage |
 | --- | --- | --- |
-| `CLAUDE.md` | Chaque fonctionnalité ajoute sa règle dans la même liste | Un fichier par sujet dans `.claude/rules/`, avec `paths` pour ne le charger que sur les fichiers concernés. `CLAUDE.md` ne garde que les commandes, les règles générales et les skills |
-| Modèles (`src/litterModels.js`, `src/houses.js`, `src/toolModels.js`…) | Plusieurs modèles dans un seul fichier | Un dossier par famille, un fichier par modèle (forme, matière, dessin), un index d'une ligne par modèle |
-| Listes (`LITTER`, `STAINS`, `TOOLS`…) | Tout le monde ajoute à la fin | Séparer les données du code. Une entrée par ligne, rangée par type ou par lieu, pas à la suite |
-| `src/main.js` | Imports, création, `reset()` et mise à jour de chaque fonctionnalité au même endroit | Chaque fonctionnalité expose la même interface (par exemple `reset()` et `update(dt)`) ; `main.js` parcourt une liste de systèmes |
+| Modèles (`src/litterModels.js`, `src/houses.js`…) | Plusieurs modèles dans un seul fichier | Un dossier par famille, un fichier par modèle (forme, matière, dessin), un index d'une ligne par modèle |
+| Listes (`LITTER`, `STAINS`…) | Tout le monde ajoute à la fin | Séparer les données du code. Une entrée par ligne, rangée par type ou par lieu, pas à la suite |
 | `src/input.js` | Un paramètre et un `if` de plus par touche | Une table code de touche → action, remplie par chaque fonctionnalité, qui refuse une touche déjà prise |
 | `index.html`, `src/hud.js`, `src/style.css` | Chaque affichage ajoute son bloc | Chaque fonctionnalité crée son élément et a son fichier de style |
 | `test/logic.test.js` | Tests de plusieurs sujets à la suite | Un fichier de test par module : `test/jump.test.js`, `test/crouch.test.js` |
 
-Ce tableau est un point de départ : vérifie l'état réel du code. Si un autre fichier commun devient un point de conflit, trouve son découpage et ajoute une ligne au tableau. Si un découpage est fait partout, retire sa ligne.
+Ce tableau est un point de départ : vérifie l'état réel du code. Si un autre fichier commun devient un point de conflit, trouve son découpage et ajoute une ligne au tableau.
 
-Exemple de règle dans `.claude/rules/litter.md` :
+Déjà découpés, à suivre comme exemples et à ne pas défaire. Quand tu finis un découpage, déplace sa ligne du tableau vers cette liste :
 
-```markdown
----
-paths:
-  - "src/litter*.js"
-  - "src/litter/**"
----
-
-# Détritus
-
-- Pour ajouter un détritus, …
-```
+- `CLAUDE.md` : les règles d'un sujet vont dans son fichier de `.claude/rules/`, avec `paths` pour ne les charger que sur les fichiers concernés. `CLAUDE.md` ne garde que les commandes, les règles générales et les skills.
+- `src/main.js` : une fonctionnalité expose `reset()` et `update(dt, input)`, et s'ajoute en une ligne à la liste `systems`. Ses règles de jeu restent dans son module, comme `src/player.js`, `src/cleaning.js` et `src/collecting.js`.
+- Outils : un fichier par outil dans `src/tools/`, une ligne dans `src/tools/index.js`.
 
 ### Limites
 
@@ -114,23 +106,51 @@ Si la pull request ne touche aucun fichier du jeu (documentation, skill), seuls 
 
 1. `npm test` et `npm run build`. Un test déplacé garde les mêmes vérifications ; ne supprime ni n'affaiblis aucun test pour passer.
 2. Lance le jeu et essaie la fonctionnalité de la pull request, **et** celles de `main` qui étaient dans les fichiers en conflit ou découpés. Vérifie aussi que la console n'affiche pas d'erreur.
-3. Compare une capture avant et après le découpage, même scène et même caméra : elle doit être identique.
+3. Compare les images du jeu avant et après le découpage : elles doivent être identiques (voir ci-dessous).
 4. Mesure avec `npm run perf`, comme l'explique le skill [`pull-request`](../pull-request/SKILL.md).
 5. Mets à jour la pull request avec ce même skill : captures et mesures de la version finale, niveau de risque réévalué. Ajoute au résumé les conflits réglés et, pour chaque découpage, le nombre de fichiers à modifier avant et après.
+
+### Comparer les images
+
+Deux captures du même code diffèrent déjà, à cause du temps réel et de `Math.random`. Il faut donc fixer les deux. Compile chaque version avec `npx vite build --mode e2e`, puis, dans Playwright, avant d'ouvrir la page :
+
+```js
+await page.addInitScript(() => {
+  let seed = 1;
+  Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let next;
+  let time = 1e6;
+  window.requestAnimationFrame = (callback) => { next = callback; return 1; };
+  window.cancelAnimationFrame = () => {};
+  // Avance d'une image de 50 ms et la renvoie avec les textes affichés.
+  window.step = () => {
+    next(time += 50);
+    return document.getElementById('game').toDataURL() + document.getElementById('hud').innerText;
+  };
+});
+```
+
+`page.waitForFunction` attend lui aussi des images : passe-lui `null, { polling: 100 }`, sinon il ne répond jamais.
+
+1. Joue le même scénario avec `page.evaluate(() => step())`, une vingtaine d'images, touches et clics compris, et garde un hash de chaque résultat.
+2. Lance d'abord **deux fois la version d'avant**. Si les hash diffèrent, le test n'est pas stable : corrige-le avant de t'en servir.
+3. Vérifie que les hash changent d'une image à l'autre : des images toutes noires seraient identiques aussi.
+4. Lance la version d'après et compare. Le scénario doit passer par chaque fonctionnalité dont le code a bougé.
 
 ## 6. Fusionner
 
 1. Refais `git fetch origin`. Si `main` a avancé, reprends à l'étape 2, puis revérifie ce qui a changé.
-2. Pousse, et attends que la CI soit verte sur le dernier commit de la branche. Une CI verte sur un commit plus ancien ne compte pas.
-3. Fusionne avec un commit de fusion, comme les précédentes, en donnant le commit vérifié. GitHub refuse alors si la branche a bougé entre-temps :
+2. Pousse, puis regarde `mergeable` sur la pull request (`gh api repos/mothinx/clean-up-crew/pulls/<numéro> --jq .mergeable`). S'il vaut `false`, il y a un conflit et GitHub ne lance pas la CI : ne l'attends pas, reprends à l'étape 2. S'il est vide, GitHub calcule encore : redemande quelques secondes plus tard.
+3. Attends que la CI soit verte sur le dernier commit de la branche. Une CI verte sur un commit plus ancien ne compte pas.
+4. Fusionne avec un commit de fusion, comme les précédentes, en donnant le commit vérifié. GitHub refuse alors si la branche a bougé entre-temps :
 
    ```bash
    gh api -X PUT repos/mothinx/clean-up-crew/pulls/<numéro>/merge -f merge_method=merge -f sha=<commit vérifié>
    ```
 
-4. Vérifie que la publication sur GitHub Pages lancée par la fusion réussit. Si elle échoue, dis-le tout de suite à Julien et propose la correction ou l'annulation.
-5. Si d'autres pull requests ouvertes modifient un fichier découpé, préviens les fils qui s'en occupent : quel fichier a bougé, où va maintenant leur code.
-6. Réponds à Julien en quelques lignes : ce qui est fusionné, les conflits réglés, ce qui a été découplé et ce qui reste à surveiller.
+5. Vérifie que la publication sur GitHub Pages lancée par la fusion réussit. Si elle échoue, dis-le tout de suite à Julien et propose la correction ou l'annulation.
+6. Si d'autres pull requests ouvertes modifient un fichier découpé, préviens les fils qui s'en occupent : quel fichier a bougé, où va maintenant leur code.
+7. Réponds à Julien en quelques lignes : ce qui est fusionné, les conflits réglés, ce qui a été découplé et ce qui reste à surveiller.
 
 ## Quand s'arrêter et demander
 
