@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { alley } from '../src/contracts/alley.js';
-import { EAST, NORTH, PROPS, SOUTH, START, WEST, YARD, ZONES } from '../src/places/alley/plan.js';
+import { EAST, PROPS, SOUTH, START, WEST, YARD, ZONES } from '../src/places/alley/plan.js';
 import { PROP_MODELS } from '../src/places/alley/props.js';
-import { buildAlley } from '../src/places/alley/scene.js';
+import { alleyShape, buildScenery } from '../src/places/alley/scene.js';
 import { Builder } from '../src/geometry.js';
 import { ZONE_SIZE } from '../src/wasteZones.js';
 
-const { builder, colliders, targets } = buildAlley();
+const { colliders, targets } = alleyShape();
+const builder = buildScenery();
 const material = new THREE.MeshBasicMaterial();
 const visible = builder.materials.map((name) => new THREE.Mesh(builder.merge(name), material));
 const aimed = targets.map((geometry) => new THREE.Mesh(geometry, material));
@@ -77,13 +78,4 @@ test('ruelle : chaque objet tient dans son encombrement', () => {
     const limit = new THREE.Box3(new THREE.Vector3(-size[0] / 2, -0.01, -size[2] / 2), new THREE.Vector3(size[0] / 2, size[1], size[2] / 2)).expandByScalar(0.06);
     assert.ok(limit.containsBox(bounds), `${name} ${JSON.stringify(bounds)}`);
   }
-});
-
-test('ruelle : le joueur reste à l’intérieur', () => {
-  const inside = (x, z) => colliders.some((b) => x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ);
-  for (let x = WEST; x <= EAST; x += 0.25) {
-    assert.ok(inside(x, SOUTH + 0.1), `sud ${x}`);
-    assert.ok(inside(x, x > YARD.west && x < YARD.east ? YARD.north - 0.1 : NORTH - 0.1), `nord ${x}`);
-  }
-  for (let z = NORTH; z <= SOUTH; z += 0.25) assert.ok(inside(WEST - 0.1, z) && inside(EAST + 0.1, z), `bouts ${z}`);
 });

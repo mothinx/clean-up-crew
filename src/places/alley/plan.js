@@ -1,20 +1,23 @@
-// Plan de la ruelle, en mètres, sans affichage. Un couloir le long de l'axe X et, au nord, la cour de livraison du
-// restaurant. Le joueur arrive par le portail, à l'ouest.
+// Plan de la ruelle, en mètres, sans affichage. Un couloir parallèle à l'axe X, dont le milieu est en z = AXIS, et au
+// nord la cour de livraison du restaurant. L'ensemble est centré sur (0, 0). Le joueur arrive par le portail, à l'ouest.
 export const WEST = -16;
 export const EAST = 16;
-export const SOUTH = 2.8;
-export const NORTH = -2.8;
-export const YARD = { west: 1, east: 9, north: -10 };
+export const SOUTH = 6.4;
+export const NORTH = 0.8;
+export const AXIS = (NORTH + SOUTH) / 2;
+export const YARD = { west: 1, east: 9, north: -6.4 };
+
+export const BOUNDS = { halfLength: EAST, halfWidth: SOUTH };
 
 /** Le sol est plat partout. */
 export const groundHeight = () => 0;
 
-export const START = { x: -14.8, z: 0, yaw: -Math.PI / 2 };
+export const START = { x: -14.8, z: AXIS, yaw: -Math.PI / 2 };
 
 // Même format que les zones du quartier : milieu du dos contre un mur, `angle` vers l'ouverture (0 = +Z).
 export const ZONES = [
   { x: 6.8, z: YARD.north, angle: 0 },
-  { x: EAST, z: 0, angle: -Math.PI / 2 },
+  { x: EAST, z: AXIS, angle: -Math.PI / 2 },
 ];
 
 // Direction vers laquelle une façade est tournée. `along` : sens de la coordonnée le long du mur, vu de face.
@@ -53,7 +56,7 @@ export const FACADES = {
   // Autour de la cour.
   yardWest: {
     facing: 'east', line: YARD.west, from: YARD.north, to: NORTH, height: 9.4, corner: 'to', wall: 'brick',
-    windows: [...row(FIRST, -8, -5), ...row(SECOND, -8, -5)], pipes: [-7.1], coolers: [{ at: -6.5, y: 3.4 }],
+    windows: [...row(FIRST, -4.4, -1.4), ...row(SECOND, -4.4, -1.4)], pipes: [-3.5], coolers: [{ at: -2.9, y: 3.4 }],
   },
   restaurant: {
     facing: 'south', line: YARD.north, from: YARD.west, to: YARD.east, height: 6.6, wall: 'plaster', tint: 0xc98f74,
@@ -61,7 +64,7 @@ export const FACADES = {
   },
   yardEast: {
     facing: 'west', line: YARD.east, from: YARD.north, to: NORTH, height: 7.4, corner: 'to', wall: 'plaster', tint: 0xd9cdb6,
-    windows: row(FIRST, -8, -5), pipes: [-3.4],
+    windows: row(FIRST, -4.4, -1.4), pipes: [0.2],
   },
   // Côté sud du couloir, d'ouest en est.
   flats: {
@@ -92,14 +95,14 @@ export const BLOCKS = [
 
 /** Objets posés au sol : [modèle de props.js, x, z, quarts de tour]. */
 export const PROPS = [
-  ['dumpster', -10.6, -2.1, 0],
-  ['pallets', 3.4, 2.2, 0],
-  ['boxes', 1.5, -9.4, 0],
-  ['crates', 4.55, -9.6, 0],
-  ['tyres', 8.55, -7.6, 0],
-  ['drum', 8.6, -3.9, 0],
-  ['crates', -4.9, 2.45, 2],
-  ['boxes', 15.4, -2.35, 1],
+  ['dumpster', -10.6, 1.5, 0],
+  ['pallets', 3.4, 5.8, 0],
+  ['boxes', 1.5, -5.8, 0],
+  ['crates', 4.55, -6, 0],
+  ['tyres', 8.55, -4, 0],
+  ['drum', 8.6, -0.3, 0],
+  ['crates', -4.9, 6.05, 2],
+  ['boxes', 15.4, 1.25, 1],
 ];
 
 // Fils tendus d'un mur à l'autre, au-dessus du couloir : linge ou guirlande.

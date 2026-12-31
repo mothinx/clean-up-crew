@@ -1,6 +1,4 @@
 import * as THREE from 'three';
-import { createInteriors, createSurface } from '../../houseTextures.js';
-import { createSurfaceMaps } from '../../streetTextures.js';
 
 export const RESTAURANT = 'CHEZ LULU';
 
@@ -27,24 +25,21 @@ function createSign(anisotropy) {
   return map;
 }
 
-/** Matières de la ruelle, par nom utilisé dans scene.js. Textures partagées avec les maisons et la rue. */
-export function createMaterials(anisotropy) {
-  const standard = (options) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, ...options });
-  const wall = (name, options) => standard({ ...createSurface(name, anisotropy), ...options });
-  const ground = (name, size) => standard({ ...createSurfaceMaps(name, size, anisotropy), roughness: 1 });
+/** Matières de la ruelle, par nom utilisé dans scene.js. Tout vient du quartier, sauf l'enseigne. */
+export function createMaterials({ houses, street }, anisotropy) {
+  const standard = (options) => new THREE.MeshStandardMaterial({ vertexColors: true, ...options });
+  // Mêmes textures que la rue, sans son usure ni ses passages piétons, avec l'ombre au pied des murs.
+  const ground = ({ map, normalMap, roughnessMap }, options) => standard({ map, normalMap, roughnessMap, ...options });
+  const { brick, greyBrick, plaster, stone, paint, glass } = houses;
+  const glow = new THREE.MeshBasicMaterial({ vertexColors: true });
+  glow.userData.glow = 0xffd9a0;
   return {
-    brick: wall('brick'),
-    greyBrick: wall('greyBrick'),
-    plaster: wall('plaster'),
-    stone: wall('stone'),
-    paint: wall('paint', { roughness: 0.55 }),
-    cloth: standard({ side: THREE.DoubleSide }),
-    asphalt: ground('asphalt', 1024),
-    paving: ground('paving', 1024),
-    kerb: ground('kerb', 512),
-    iron: standard({ ...createSurfaceMaps('iron', 512, anisotropy), metalness: 0.5 }),
-    glass: standard({ map: createInteriors(anisotropy), roughness: 0.05, metalness: 0.45 }),
+    brick, greyBrick, plaster, stone, paint, glass, glow,
+    cloth: standard({ side: THREE.DoubleSide, roughness: 0.92 }),
+    asphalt: ground(street.road),
+    paving: ground(street.paving),
+    kerb: ground(street.kerb),
+    iron: ground(street.iron, { metalness: 0.5 }),
     sign: standard({ map: createSign(anisotropy), roughness: 0.6 }),
-    glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
   };
 }

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Builder, box, place, polygons, reveal, wallPanel } from '../../geometry.js';
 import { createRandom } from '../../random.js';
-import { BLOCKS, EAST, FACADES, FACING, LINES, NORTH, PROPS, SOUTH, WEST, YARD } from './plan.js';
+import { AXIS, BLOCKS, EAST, FACADES, FACING, LINES, NORTH, PROPS, SOUTH, WEST, YARD } from './plan.js';
 import { PROP_MODELS } from './props.js';
 
 const PLINTH = 0.35;
@@ -20,35 +20,39 @@ const ZINC = 0x7e8489;
 const FRAME = 0xd6d3ca;
 const CLOTHES = [0xd9d6cf, 0x8a3f3c, 0x4e6a86, 0xc9a24e, 0x5f7a63, 0xb9b4c4];
 
-/**
- * Formes de la ruelle, sans textures. `builder` : pièces par matière. `colliders` : obstacles du joueur.
- * `targets` : volumes simples que visent les outils, car le jeu teste chaque triangle à chaque frame.
- */
-export function buildAlley() {
+/** Côtés d'un objet posé au sol, une fois tourné. */
+const footprint = ([name, x, z, quarters]) => {
+  const { size: [width, height, depth] } = PROP_MODELS[name];
+  const [w, d] = quarters % 2 ? [depth, width] : [width, depth];
+  return [x - w / 2, x + w / 2, z - d / 2, z + d / 2, height];
+};
+
+/** Obstacles du joueur et volumes simples que visent les outils : le jeu teste chaque triangle à chaque frame. */
+export function alleyShape() {
+  const blocks = [...BLOCKS, ...PROPS.map(footprint)];
+  const solids = blocks.map(([minX, maxX, minZ, maxZ, height]) =>
+    new THREE.BoxGeometry(maxX - minX, height, maxZ - minZ).translate((minX + maxX) / 2, height / 2, (minZ + maxZ) / 2));
+  const floor = new THREE.PlaneGeometry(EAST - WEST, SOUTH - YARD.north).rotateX(-Math.PI / 2);
+  solids.push(floor.translate((EAST + WEST) / 2, 0, (SOUTH + YARD.north) / 2));
+  return {
+    targets: [mergeGeometries(solids)],
+    colliders: blocks.map(([minX, maxX, minZ, maxZ]) => ({ minX, maxX, minZ, maxZ })),
+  };
+}
+
+/** Tout ce qui se voit, sans textures : un Builder avec une matière par nom de materials.js. */
+export function buildScenery() {
   const builder = new Builder();
   const put = (...piece) => builder.add(...piece);
-  const colliders = [];
-  const solids = [];
-  const block = (minX, maxX, minZ, maxZ, height) => {
-    colliders.push({ minX, maxX, minZ, maxZ });
-    solids.push(new THREE.BoxGeometry(maxX - minX, height, maxZ - minZ).translate((minX + maxX) / 2, height / 2, (minZ + maxZ) / 2));
-  };
-
   addGround(put);
   Object.values(FACADES).forEach((facade) => addFacade(put, facade));
   addEnds(put);
   for (const line of LINES) addLine(put, line);
-  for (const values of BLOCKS) block(...values);
   for (const [name, x, z, quarters] of PROPS) {
-    const { size: [width, height, depth], build } = PROP_MODELS[name];
     const root = place(x, 0, z, 0, (quarters * Math.PI) / 2);
-    build((material, geometry, matrix, color) => put(material, geometry, root.clone().multiply(matrix), color));
-    const [w, d] = quarters % 2 ? [depth, width] : [width, depth];
-    block(x - w / 2, x + w / 2, z - d / 2, z + d / 2, height);
+    PROP_MODELS[name].build((material, geometry, matrix, color) => put(material, geometry, root.clone().multiply(matrix), color));
   }
-  const floor = new THREE.PlaneGeometry(EAST - WEST, SOUTH - YARD.north).rotateX(-Math.PI / 2);
-  solids.push(floor.translate((EAST + WEST) / 2, 0, (SOUTH + YARD.north) / 2));
-  return { builder, colliders, targets: [mergeGeometries(solids)] };
+  return builder;
 }
 
 function addGround(put) {
@@ -66,21 +70,21 @@ function addGround(put) {
     put(material, geometry, place(0, 0, 0), color, shade);
   };
   const half = DRAIN / 2;
-  slab('asphalt', WEST, EAST, NORTH, -half, 3);
-  slab('kerb', WEST, EAST, -half, half, 1, 0xb8b8b4); // Rigole centrale en pierre.
-  slab('asphalt', WEST, EAST, half, SOUTH, 3);
+  slab('asphalt', WEST, EAST, NORTH, AXIS - half, 3);
+  slab('kerb', WEST, EAST, AXIS - half, AXIS + half, 1, 0xb8b8b4); // Rigole centrale en pierre.
+  slab('asphalt', WEST, EAST, AXIS + half, SOUTH, 3);
   slab('paving', YARD.west, YARD.east, YARD.north, NORTH, 2.4);
   // Grilles d'évacuation dans la rigole et une plaque d'égout dans la cour.
   for (const x of [-11, -0.4, 10]) {
     const grate = new THREE.PlaneGeometry(0.6, DRAIN - 0.08).rotateX(-Math.PI / 2);
     const { uv } = grate.attributes;
     for (let i = 0; i < uv.count; i++) uv.setX(i, 0.5 + uv.getX(i) * 0.5);
-    put('iron', grate, place(x, 0.004, 0));
+    put('iron', grate, place(x, 0.004, AXIS));
   }
   const plate = new THREE.CircleGeometry(0.33, 28).rotateX(-Math.PI / 2);
   const { uv } = plate.attributes;
   for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.5);
-  put('iron', plate, place(7.6, 0.004, -5));
+  put('iron', plate, place(7.6, 0.004, -1.4));
 }
 
 function addFacade(put, { facing, line, from, to, height, wall, tint = 0xffffff, windows = [], doors = [], pipes = [], coolers = [], balconies = [], bars, corner }) {
@@ -231,14 +235,14 @@ function addBalcony(add, x, floors, width) {
 /** Les deux bouts : portail en tôle côté rue, mur de brique au fond. */
 function addEnds(put) {
   const span = SOUTH - NORTH;
-  const gate = (material, geometry, matrix, color) => put(material, geometry, place(WEST, 0, 0, 0, Math.PI / 2).multiply(matrix), color);
+  const gate = (material, geometry, matrix, color) => put(material, geometry, place(WEST, 0, AXIS, 0, Math.PI / 2).multiply(matrix), color);
   gate('paint', box(span, 2.6, 0.04), place(0, 1.35, -0.04), 0x41555c);
   for (let x = -2.65; x <= 2.66; x += 0.19) gate('paint', box(0.07, 2.5, 0.04), place(x, 1.35, -0.015), 0x4b616a);
   for (const y of [0.12, 1.35, 2.62]) gate('paint', box(span, 0.09, 0.06), place(0, y, 0.01), IRON);
   for (const x of [-2.74, -0.05, 0.05, 2.74]) gate('paint', box(0.09, 2.62, 0.07), place(x, 1.35, 0.015), IRON);
   gate('paint', box(0.3, 0.06, 0.05), place(0, 1.1, 0.06), ZINC);
 
-  const end = (material, geometry, matrix, color) => put(material, geometry, place(EAST, 0, 0, 0, -Math.PI / 2).multiply(matrix), color);
+  const end = (material, geometry, matrix, color) => put(material, geometry, place(EAST, 0, AXIS, 0, -Math.PI / 2).multiply(matrix), color);
   end('stone', wallPanel(span, 0, PLINTH, []), place(0, 0, 0), CEMENT);
   end('brick', wallPanel(span, PLINTH, 3.4, []), place(0, 0, 0), 0xe8e0dc);
   end('stone', box(span, 0.1, 0.5), place(0, 3.45, -0.15), STONE);

@@ -1,18 +1,27 @@
 import * as THREE from 'three';
 import { createMaterials } from './materials.js';
-import { START, ZONES, groundHeight } from './plan.js';
-import { buildAlley } from './scene.js';
+import { BOUNDS, START, ZONES, groundHeight } from './plan.js';
+import { alleyShape, buildScenery } from './scene.js';
 
-/** La ruelle derrière le restaurant : tout ce que le jeu doit savoir d'un lieu, sans l'ajouter à la scène. */
-export function createAlley(anisotropy) {
-  const { builder, colliders, targets } = buildAlley();
-  const materials = createMaterials(anisotropy);
-  const group = new THREE.Group();
-  for (const name of builder.materials) {
-    const mesh = new THREE.Mesh(builder.merge(name), materials[name]);
-    mesh.castShadow = mesh.receiveShadow = name !== 'glow';
-    mesh.matrixAutoUpdate = false;
-    group.add(mesh);
-  }
-  return { group, meshes: targets.map((geometry) => new THREE.Mesh(geometry)), colliders, zones: ZONES, start: START, groundHeight };
-}
+/** La ruelle derrière le restaurant Chez Lulu : un couloir entre des immeubles et une cour de livraison. */
+export const alleyPlace = {
+  id: 'ruelle',
+  name: 'La ruelle',
+  start: START,
+  bounds: BOUNDS,
+  wasteZones: ZONES,
+  groundHeight,
+  shape: alleyShape,
+  build(scene, { anisotropy, materials }) {
+    const scenery = buildScenery();
+    const own = createMaterials(materials, anisotropy);
+    for (const name of scenery.materials) {
+      const mesh = new THREE.Mesh(scenery.merge(name), own[name]);
+      mesh.castShadow = mesh.receiveShadow = name !== 'glow';
+      mesh.matrixAutoUpdate = false;
+      scene.add(mesh);
+    }
+    const { targets, colliders } = alleyShape();
+    return { meshes: targets.map((geometry) => new THREE.Mesh(geometry)), colliders };
+  },
+};
