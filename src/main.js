@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { Sounds } from './audio.js';
 import { moveWithCollisions } from './collision.js';
+import { Crouch } from './crouch.js';
 import { Effects } from './effects.js';
 import { Hud } from './hud.js';
 import { Input } from './input.js';
+import { BAG_SIZE, Litter } from './litter.js';
+import { createLitterMaterial } from './litterModels.js';
 import { Jump } from './jump.js';
 import { createSkyline } from './skyline.js';
 import { createStains } from './stains.js';
@@ -14,6 +17,7 @@ const EYE_HEIGHT = 1.65;
 const PLAYER_RADIUS = 0.4;
 const WALK_SPEED = 4.5;
 const RUN_SPEED = 7.5;
+const CROUCH_SPEED = 2.2;
 const MAX_PITCH = 1.5;
 const FINDER_FROM = 3;
 
@@ -42,13 +46,15 @@ scene.add(camera);
 
 const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 const world = createWorld(scene, anisotropy);
+const litter = new Litter(scene, world, createLitterMaterial(anisotropy));
 createSkyline(scene, anisotropy);
 const stains = createStains(scene);
 const toolView = new ToolView(1);
 const effects = new Effects(scene);
+const crouch = new Crouch();
 const jump = new Jump();
 
-// La ville ne bouge pas : on ne calcule les ombres qu'une fois.
+// La ville ne bouge pas : on ne recalcule les ombres que si un détritus disparaît ou revient.
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 
@@ -65,9 +71,13 @@ const input = new Input({
     camera.rotation.y -= dx;
     camera.rotation.x = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, camera.rotation.x - dy));
   },
+  onCrouch: () => crouch.toggle(),
   onJump: () => jump.press(),
   onSelectTool: selectTool,
   onCycleTool: (step) => selectTool((toolIndex + step + TOOLS.length) % TOOLS.length),
+  onInteract() {
+    litter.interact(camera);
+  },
 });
 
 function selectTool(index) {
@@ -80,6 +90,9 @@ function selectTool(index) {
 function reset() {
   elapsed = 0;
   for (const stain of stains) stain.reset();
+  litter.reset();
+  renderer.shadowMap.needsUpdate = true;
+  crouch.reset();
   jump.reset();
   camera.position.set(-21, EYE_HEIGHT, 0);
   camera.rotation.set(-0.08, -Math.PI / 2, 0);
@@ -117,7 +130,7 @@ function win() {
   input.release();
   effects.stop();
   document.exitPointerLock();
-  hud.showVictory(elapsed, stains.length);
+  hud.showVictory(elapsed, stains.length, litter.total);
 }
 
 const raycaster = new THREE.Raycaster();
@@ -138,26 +151,41 @@ function aim(reach) {
 
 function movePlayer(dt) {
   const { x, y } = input.direction;
-  const step = (input.running ? RUN_SPEED : WALK_SPEED) * dt;
+  const standingSpeed = input.running ? RUN_SPEED : WALK_SPEED;
+  const step = (crouch.active ? CROUCH_SPEED : standingSpeed) * dt;
   const sin = Math.sin(camera.rotation.y);
   const cos = Math.cos(camera.rotation.y);
   moveWithCollisions(camera.position, (x * cos - y * sin) * step, (-x * sin - y * cos) * step, PLAYER_RADIUS, world.colliders);
+  crouch.update(dt);
   jump.update(dt);
-  camera.position.y = EYE_HEIGHT + jump.height;
+  camera.position.y = EYE_HEIGHT + jump.height - crouch.drop;
   return x !== 0 || y !== 0;
+}
+
+function nearest(positions) {
+  let best = { distance: Infinity };
+  for (const position of positions) {
+    const dx = position.x - camera.position.x;
+    const dz = position.z - camera.position.z;
+    const distance = Math.hypot(dx, dz);
+    // Angle à l'écran : 0 = devant, positif = à droite.
+    if (distance < best.distance) best = { distance, angle: Math.atan2(dx, -dz) + camera.rotation.y };
+  }
+  return best;
 }
 
 function nearestStain(dirty) {
   if (dirty.length === 0 || dirty.length > FINDER_FROM) return null;
-  let nearest = { distance: Infinity };
-  for (const { mesh } of dirty) {
-    const dx = mesh.position.x - camera.position.x;
-    const dz = mesh.position.z - camera.position.z;
-    const distance = Math.hypot(dx, dz);
-    // Angle à l'écran : 0 = devant, positif = à droite.
-    if (distance < nearest.distance) nearest = { distance, angle: Math.atan2(dx, -dz) + camera.rotation.y };
-  }
-  return nearest;
+  return nearest(dirty.map(({ mesh }) => mesh.position));
+}
+
+/** Guide vers les derniers détritus, ou vers une zone de déchets quand il faut vider le sac. */
+function litterFinder() {
+  const { bag, onGround } = litter;
+  const canPick = onGround.length > 0 && bag.length < BAG_SIZE;
+  if (canPick && onGround.length <= FINDER_FROM) return { label: 'Détritus', ...nearest(onGround.map(({ position }) => position)) };
+  if (bag.length > 0) return { label: 'Zone de déchets', ...nearest(litter.bins.map(({ position }) => position)) };
+  return null;
 }
 
 function updateGame(dt) {
@@ -188,7 +216,9 @@ function updateGame(dt) {
   hud.setHint(aimed, tool);
   hud.setStainProgress(aimed);
   hud.setFinder(nearestStain(dirty));
-  if (dirty.length === 0) win();
+  hud.setLitter(litter, litterFinder());
+  hud.setAction(litter.aim(camera), litter.bag.length);
+  if (dirty.length === 0 && litter.left === 0) win();
 }
 
 function resize() {
@@ -211,6 +241,7 @@ function frame(now) {
   if (state === 'playing') updateGame(dt);
   if (state !== 'paused') {
     for (const stain of stains) stain.update(dt);
+    if (litter.update(dt)) renderer.shadowMap.needsUpdate = true;
     effects.update(dt);
   }
 
@@ -239,5 +270,5 @@ if (measuring) {
 
 // Accès pour les tests automatiques, absent du jeu publié.
 if (import.meta.env.MODE !== 'production') {
-  window.__game = { THREE, renderer, scene, camera, stains, world, sounds, state: () => state };
+  window.__game = { THREE, renderer, scene, camera, stains, litter, world, sounds, state: () => state };
 }

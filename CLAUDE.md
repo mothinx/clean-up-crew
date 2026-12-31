@@ -5,7 +5,7 @@ Jeu vidéo en cours de développement : un jeu 3D à la première personne où l
 ## Commandes
 
 - `npm install`, puis `npm run dev` : jouer en local.
-- `npm test` : tests de la logique (nettoyage, collisions).
+- `npm test` : tests de la logique (nettoyage, collisions, sol plat sous les taches).
 - `npm run build` : version publiée, dans `dist/`.
 - Mesurer les performances : ouvrir le jeu avec `?perf` (en ligne : https://mothinx.github.io/clean-up-crew/?perf), fenêtre au premier plan. Une mesure d'une dizaine de secondes sur un trajet fixe, puis les temps CPU et GPU par frame s'affichent, à comparer au budget de 8,33 ms (120 FPS). Un script lit le résultat dans `window.__perf`.
 - `npm run perf` : compile le jeu, lance ce même test dans Chrome et affiche le résultat dans le terminal.
@@ -15,7 +15,9 @@ Chaque fusion sur `main` republie le jeu sur GitHub Pages ([deploy.yml](.github/
 ## Règles du code
 
 - Lire les touches avec `event.code` (position physique), jamais `event.key` : le jeu doit marcher en AZERTY et en QWERTY.
-- Les textures sont dessinées par le code ([src/textures.js](src/textures.js)), sans fichier image.
+- Pour ajouter un détritus ou une zone de déchets, compléter `LITTER` dans [src/litter.js](src/litter.js) ou `ZONES` dans [src/wasteZones.js](src/wasteZones.js). Les modèles et leur image commune sont dans [src/litterModels.js](src/litterModels.js).
+- Les textures sont dessinées par le code ([src/textures.js](src/textures.js)), sans fichier image. Celles de la rue sont dans [src/streetTextures.js](src/streetTextures.js).
+- La rue, le mobilier, le ciel et la lumière sont dans [src/street.js](src/street.js). Les outils visent des formes simplifiées (`targets`), jamais les modèles détaillés : le jeu teste chaque triangle visé à chaque frame.
 - Les sons sont dans `src/sounds/`, lus par [src/audio.js](src/audio.js). Uniquement des sons CC0, chacun crédité dans [CREDITS.md](CREDITS.md) : `npm test` le vérifie.
 - Pour ajouter une tache, compléter la liste `STAINS` de [src/stains.js](src/stains.js). Leur dessin est dans [src/stainPainter.js](src/stainPainter.js) ; un graffiti n'utilise que les lettres de `LETTERS`, à compléter au besoin.
 - `npx vite build --mode e2e` expose `window.__game` pour piloter le jeu depuis un test ; la version publiée ne l'a pas.

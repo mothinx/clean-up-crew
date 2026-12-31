@@ -16,8 +16,15 @@
         <div>Taches restantes : <strong id="remaining"></strong></div>
         <div class="bar"><div id="bar-fill"></div></div>
       </div>
+      <div id="litter">
+        <div>Détritus restants : <strong id="litter-remaining"></strong></div>
+        <div class="bar"><div id="litter-fill"></div></div>
+        <div id="litter-bag"></div>
+        <div id="litter-finder" hidden><span id="litter-arrow">▲</span> <span id="litter-distance"></span></div>
+      </div>
       <div id="finder" hidden><span id="finder-arrow">▲</span> <span id="finder-distance"></span></div>
       <div id="hint"></div>
+      <div id="action"></div>
       <div id="stain-progress">
         <div id="stain-percent"></div>
         <div class="bar"><div id="stain-fill"></div></div>
@@ -28,12 +35,14 @@
     <div id="overlay">
       <div class="panel">
         <h1 id="overlay-title">Clean Up Crew</h1>
-        <p id="overlay-text">Le quartier est couvert de taches. Nettoyez-les toutes pour gagner.</p>
+        <p id="overlay-text">Le quartier est sale. Nettoyez toutes les taches et jetez tous les détritus dans les zones de déchets pour gagner.</p>
         <dl id="controls">
           <dt>Se déplacer</dt><dd>ZQSD, WASD ou flèches</dd>
           <dt>Courir</dt><dd>Maj</dd>
+          <dt>S’accroupir, se relever</dt><dd>C</dd>
           <dt>Sauter</dt><dd>Espace</dd>
           <dt>Nettoyer</dt><dd>Clic gauche maintenu</dd>
+          <dt>Ramasser, jeter</dt><dd>E</dd>
           <dt>Changer d’outil</dt><dd>1, 2, 3 ou molette</dd>
           <dt>Pause</dt><dd>Échap</dd>
         </dl>
