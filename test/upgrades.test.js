@@ -58,10 +58,10 @@ test('une tache tenace exige son outil au bon niveau, une tache normale rien', (
   assert.equal(check({ ...moss, level: 0 }, 'mop'), null);
   owned.washer = 1;
   assert.equal(check(moss, 'washer').level, 2);
-  assert.match(obstacleText(moss, check(moss, 'washer')), /Pompe renforcée.*niveau 2.*magasin/);
+  assert.match(obstacleText(moss, check(moss, 'washer')), /magasin.*Pompe renforcée.*niveau 2/);
   owned.washer = 2;
   assert.equal(check(moss, 'washer'), null);
-  assert.match(obstacleText(moss, check(moss, 'mop')), /ne part qu’avec/);
+  assert.match(obstacleText(moss, check(moss, 'mop')), /Ne part qu’avec/);
 });
 
 test('un contrat annonce le plus haut niveau qui manque pour chaque outil', () => {

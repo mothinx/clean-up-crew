@@ -58,7 +58,11 @@ body {
 #action:empty { display: none; }
 #hint.good { color: #8df0cc; }
 #hint.slow { color: #ffd98a; }
-#hint.blocked { color: #ffb4a8; }
+#hint.blocked {
+  color: #ffb4a8; padding: 8px 14px; border-radius: 8px; background: #14202bcc;
+  white-space: pre-line; text-align: center;
+}
+#hint:empty { display: none; }
 
 #stain-progress {
   position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%);

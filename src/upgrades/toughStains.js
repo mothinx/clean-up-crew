@@ -12,7 +12,8 @@ export function obstacle({ type, level }, tool, equipment) {
   return tool.id === type.tool ? null : { upgrade };
 }
 
+/** Deux lignes : la tache, puis ce qu'il faut pour la nettoyer. */
 export function obstacleText(stain, { upgrade, level }) {
-  if (!level) return `${stain.name} : ne part qu’avec l’outil ${upgrade.name}`;
-  return `${stain.name} : il vous faut « ${upgrade.levels[level - 1].name} » (${upgrade.name}, niveau ${level}), en vente au magasin`;
+  if (!level) return `${stain.name}\nNe part qu’avec : ${upgrade.name}`;
+  return `${stain.name}\nAu magasin : « ${upgrade.levels[level - 1].name} » (${upgrade.name}, niveau ${level})`;
 }

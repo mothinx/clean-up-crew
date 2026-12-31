@@ -12,6 +12,9 @@ import { Equipment } from './upgrades/equipment.js';
 import { createVolumeControl } from './volume.js';
 import { createWorld } from './world.js';
 
+const params = new URLSearchParams(location.search);
+const measuring = params.has('perf'); // ?perf : mesure de performance, voir perf.js
+
 const hud = new Hud(() => play());
 const canvas = document.getElementById('game');
 const sounds = new Sounds(TOOLS.map(({ sound }) => sound));
@@ -36,14 +39,15 @@ scene.add(camera);
 const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 const world = createWorld(scene, anisotropy);
 const player = new Player(camera, world.colliders);
-const progress = new Progress();
+// La mesure ignore la sauvegarde : des outils améliorés la fausseraient.
+const progress = measuring ? new Progress(null) : new Progress();
 const equipment = new Equipment(TOOLS, (id) => progress.upgradeLevel(id));
 const collecting = new Collecting({
   scene, camera, world, hud, anisotropy, equipment,
   refreshShadows: () => { renderer.shadowMap.needsUpdate = true; },
 });
 createSkyline(scene, anisotropy);
-const cleaning = new Cleaning({ scene, camera, world, hud, player, sounds, equipment });
+const cleaning = new Cleaning({ scene, camera, world, hud, player, equipment, sounds });
 
 // Une fonctionnalité du jeu : reset() en début de partie, update(dt, input) quand on joue et, au besoin,
 // animate(dt) hors pause, stop() quand la partie s'arrête, done quand son objectif est atteint.
@@ -57,9 +61,6 @@ const systems = [
 // La ville ne bouge pas : on ne recalcule les ombres que si un détritus disparaît ou revient.
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
-
-const params = new URLSearchParams(location.search);
-const measuring = params.has('perf'); // ?perf : mesure de performance, voir perf.js
 
 let state = 'menu'; // menu, playing, paused, won
 let elapsed = 0;
@@ -168,6 +169,5 @@ if (measuring) {
 
 // Accès pour les tests automatiques, absent du jeu publié.
 if (import.meta.env.MODE !== 'production') {
-  window.__game = { THREE, renderer, scene, camera, progress, stains: cleaning.stains, litter: collecting.litter, world, state: () => state };
-  window.__game = { THREE, renderer, scene, camera, stains: cleaning.stains, litter: collecting.litter, world, sounds, state: () => state };
+  window.__game = { THREE, renderer, scene, camera, progress, stains: cleaning.stains, litter: collecting.litter, world, sounds, state: () => state };
 }

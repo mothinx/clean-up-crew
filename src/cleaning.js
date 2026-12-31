@@ -15,7 +15,7 @@ export class Cleaning {
   #nozzle = new THREE.Vector3();
   #toolIndex = 0;
 
-  constructor({ scene, camera, world, hud, player, sounds, equipment }) {
+  constructor({ scene, camera, world, hud, player, equipment, sounds }) {
     this.camera = camera;
     this.world = world;
     this.hud = hud;
@@ -68,8 +68,8 @@ export class Cleaning {
     } else {
       effects.stop();
     }
-    toolView.update(dt, { tool, using: input.using, moving: this.player.walking, camera, target });
     this.sounds.setAction(input.using && (target || tool.sound.inAir) ? tool.sound : null);
+    toolView.update(dt, { tool, using: input.using, moving: this.player.walking, camera, target });
 
     const dirty = stains.filter((stain) => !stain.clean);
     const aimed = target && stains.find((stain) => stain.contains(target.point));
