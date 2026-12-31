@@ -12,7 +12,7 @@ Une fois la tâche accomplie, ouvre une pull request vers `main` en suivant ces 
 1. Relis tout le diff par rapport à `main` et retire ce qui n'appartient pas à la tâche.
 2. Lance le build et les tests qui existent. Note ce qui échoue ou n'a pas été lancé.
 3. Si le changement est visible par le joueur, prends les captures « avant » sur `main` et « après » sur la branche : même scène, même caméra, même résolution.
-4. Mesure les performances sur `main`, puis sur la branche (voir Performance).
+4. Mesure la boucle de rendu avec `npm run perf` sur `main`, puis sur la branche (voir Performance).
 
 ## Titre
 
@@ -39,13 +39,18 @@ Ce qui pourrait mal se passer si cette pull request était fusionnée sur main s
 Les points à regarder en priorité, avec le fichier et la ligne.
 
 ## Performance
-Scène, matériel, résolution, type de build, durée et nombre de mesures.
+Mode : AVEC GPU | SANS GPU (rendu logiciel). Machine, carte graphique, résolution, nombre et durée des mesures.
+Verdict : tient | ne tient pas | non vérifié pour le budget de 8,33 ms par frame (120 FPS).
 
-| Métrique | Avant | Après | Écart |
-| --- | --- | --- | --- |
-| FPS moyen | | | |
-| Temps de frame p95 (ms) | | | |
-| Mémoire max (Mo) | | | |
+| Métrique | Avant | Après | Écart | Budget 120 FPS |
+| --- | --- | --- | --- | --- |
+| Boucle CPU, médiane (ms) | | | | 8,33 |
+| Boucle CPU, p95 (ms) | | | | 8,33 |
+| Rendu GPU, médiane (ms) | | | | 8,33 |
+| Rendu GPU, p95 (ms) | | | | 8,33 |
+| Frames au-dessus du budget (%) | | | | 0 |
+| Draw calls par frame | | | | Sans objet |
+| Triangles par frame | | | | Sans objet |
 ```
 
 ## Captures d'écran
@@ -81,11 +86,42 @@ Pour chaque point : où regarder, et quoi vérifier. S'il n'y a rien, écris ce 
 
 ## Performance
 
-- Mesure avant et après dans les mêmes conditions : même machine, même scène, même build, au moins 3 mesures, et donne la médiane.
-- Pars des métriques du modèle, puis ajoute celles qui correspondent au changement : temps CPU et GPU par frame, draw calls, temps de physique ou d'IA, allocations, temps de chargement, taille du build, latence réseau.
-- Signale clairement toute régression de plus de 5 % et explique-la.
+L'objectif est 120 FPS : à chaque frame, la boucle de rendu a **8,33 ms** (1000 / 120). La mesure principale est le temps réellement passé dans cette boucle, en ms, jamais les FPS. Les FPS sont plafonnés par l'écran : ils ne montrent un ralentissement qu'une fois le budget déjà dépassé.
+
+### Mesurer
+
+`npm run perf` compile la version de production, lance une partie dans Chrome et mesure 3 fois 10 s, premier outil actif, sans changer le code du jeu ([scripts/measure-render-loop.mjs](../../../scripts/measure-render-loop.mjs)). Il affiche le mode, la machine et un tableau à reporter dans la pull request.
+
+- **Boucle CPU** : durée de chaque appel de la boucle (logique du jeu et envoi des commandes de rendu).
+- **Rendu GPU** : temps de calcul de la carte graphique pour la même frame. CPU et GPU travaillent en parallèle : chacun doit tenir dans 8,33 ms.
+- Mesure `main` et la branche sur la même machine, à la suite, avec la même taille de fenêtre. Pour une version sans ce script, sers-la et passe son adresse : `npm run perf -- http://localhost:4173/`.
+- Si le changement touche une autre scène ou un autre outil que ceux du script, adapte le script pour le couvrir et dis-le.
+- Ajoute les métriques propres au changement : mémoire, temps de chargement, taille du build, latence réseau.
+
+### Avec ou sans GPU
+
+Le script l'indique d'après le nom du moteur de rendu. Écris toujours le mode, et ne compare jamais des chiffres venant de deux machines ou de deux modes.
+
+- **Avec GPU** (ordinateur) : compare CPU et GPU au budget et donne le verdict.
+- **Sans GPU** (sandbox cloud) : le processeur dessine l'image à la place de la carte graphique, donc ni les FPS ni le temps de rendu n'ont de sens. Compare seulement avant et après : boucle CPU, draw calls et triangles. Écris « Non mesuré : pas de GPU » pour le GPU et le verdict « non vérifié ». Si le changement touche le rendu (shaders, ombres, textures, résolution), demande à Julien une mesure sur son ordinateur : ouvrir le jeu avec `?perf` à la fin de l'adresse, si la version testée propose ce test. Rien à installer.
+
+### Interpréter
+
+- Le chronomètre est précis à 0,1 ms et les mesures varient d'une fois à l'autre. Signale une régression quand l'écart dépasse à la fois 0,2 ms et la variation entre les mesures (colonne « Min à max »), et explique-la.
+- Signale toujours un p95 au-dessus de 8,33 ms avec GPU, et toute hausse des draw calls ou des triangles.
 - N'invente ni n'estime jamais un chiffre. Si la mesure est impossible, écris « Non mesuré », la raison et comment la faire.
 - Si le changement ne peut pas affecter l'exécution du jeu, comme de la documentation, écris « Sans impact sur l'exécution » à la place du tableau.
+
+### Référence sur l'ordinateur de Julien
+
+Mesurée le 31 décembre 2026 sur `main` (61ff50c), avec un autre script de même méthode : Radeon RX 9070 XT, Ryzen 7 9800X3D, Windows 11, Chrome 159, 3440 × 1440, écran 120 Hz, marche dans la rue avec le jet d'eau, 3 mesures de 10 s.
+
+| Métrique | Médiane, selon la mesure | p95, selon la mesure | Budget 120 FPS |
+| --- | --- | --- | --- |
+| Boucle CPU (ms) | 0,3 à 0,4 | 0,5 à 0,8 | 8,33 |
+| Rendu GPU (ms) | 0,32 à 0,39 | 0,43 | 8,33 |
+
+C'est un ordre de grandeur de la marge disponible, pas un « avant » : pour une pull request, remesure toujours `main` à côté de la branche.
 
 ## Après l'ouverture
 

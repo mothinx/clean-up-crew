@@ -7,6 +7,7 @@ Jeu vidéo en cours de développement : un jeu 3D à la première personne où l
 - `npm install`, puis `npm run dev` : jouer en local.
 - `npm test` : tests de la logique (nettoyage, collisions).
 - `npm run build` : version publiée, dans `dist/`.
+- `npm run perf` : temps de la boucle de rendu par frame, comparé au budget de 120 FPS (8,33 ms). Utilise Chrome.
 
 Chaque fusion sur `main` republie le jeu sur GitHub Pages ([deploy.yml](.github/workflows/deploy.yml)).
 
@@ -21,4 +22,4 @@ Chaque fusion sur `main` republie le jeu sur GitHub Pages ([deploy.yml](.github/
 
 - **`pull-request`** ([.claude/skills/pull-request/SKILL.md](.claude/skills/pull-request/SKILL.md))
   - **Quand l'utiliser** : dès qu'une tâche est terminée, avant de créer une pull request, et à chaque mise à jour d'une pull request ouverte.
-  - **Pourquoi** : pour que chaque pull request permette de décider vite et sans surprise si elle peut aller sur `main`. Elle contient toujours un résumé, des captures avant/après si le changement est visible par le joueur, un niveau de risque (low, medium ou high), les points de sécurité à regarder et les métriques de performance du jeu avant/après.
+  - **Pourquoi** : pour que chaque pull request permette de décider vite et sans surprise si elle peut aller sur `main`. Elle contient toujours un résumé, des captures avant/après si le changement est visible par le joueur, un niveau de risque (low, medium ou high), les points de sécurité à regarder et le temps de la boucle de rendu avant/après, comparé au budget de 120 FPS (8,33 ms).
