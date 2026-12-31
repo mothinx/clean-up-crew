@@ -8,7 +8,7 @@ export const gasStation = {
   place: 'station',
   title: 'Le plein de propre',
   difficulty: 'Moyen',
-  client: 'Karim, gérant de la station Pompidor',
+  client: 'Karim, gérant de la station',
   message: 'Le siège m’envoie un inspecteur demain, et même mon lavage auto est sale. Avouez que c’est un comble.',
   thanks: 'L’inspecteur a demandé si la station était neuve. Elle a trente ans ! Votre prochain café est pour moi.',
   bonus: 160,
