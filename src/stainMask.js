@@ -19,6 +19,12 @@ export class StainMask {
     return this.left / this.total;
   }
 
+  /** Pourcentage nettoyé affiché au joueur : 100 dès que le reste passe sous `threshold`, jamais avant. */
+  cleanedPercent(threshold) {
+    if (this.remaining < threshold) return 100;
+    return Math.min(99, Math.floor(((1 - this.remaining) / (1 - threshold)) * 100));
+  }
+
   /**
    * Retire `amount` d'alpha (0-255) au centre du disque, moins vers le bord.
    * u, v et radius sont en fraction de l'image. Renvoie true si quelque chose a changé.
