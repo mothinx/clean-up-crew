@@ -4,6 +4,7 @@ const MONEY = { url: new URL('./sounds/money.mp3', import.meta.url), level: 0.45
 // En retard : la dernière tache finie et sa paie s'entendent d'abord.
 const CONTRACT = { url: new URL('./sounds/contract.mp3', import.meta.url), level: 0.55, delay: 0.45 };
 const UPGRADE = { url: new URL('./sounds/upgrade.mp3', import.meta.url), level: 0.55 };
+const FIND = { url: new URL('./sounds/find.mp3', import.meta.url), level: 0.55 };
 
 /**
  * Sons de récompense. Pour chacun : `sounds`, ce qu'il peut jouer, à charger d'avance, et
@@ -30,6 +31,14 @@ export const REWARDS = [
   {
     sounds: [UPGRADE],
     listen: ({ progress }, play) => progress.onPurchase(() => play(UPGRADE)),
+  },
+  // Objet rare : la mélodie la première fois seulement, sa paie à chaque fois.
+  {
+    sounds: [FIND],
+    listen: ({ progress }, play) => progress.onFind(({ count }) => {
+      if (count === 1) play(FIND);
+      play(MONEY);
+    }),
   },
 ];
 

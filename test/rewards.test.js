@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { CONTRACTS } from '../src/contracts/index.js';
 import { Job } from '../src/contracts/job.js';
+import { FINDS, collectFind } from '../src/finds/index.js';
 import { Progress } from '../src/progress.js';
 import { REWARDS, rewardSounds } from '../src/rewards.js';
 
@@ -31,6 +32,10 @@ test('chaque récompense joue ses sons au bon moment', () => {
   assert.deepEqual(played(), [], 'un achat refusé ne sonne pas');
   assert.equal(progress.buyUpgrade('bag', 10), true);
   assert.deepEqual(played(), ['upgrade.mp3']);
+  collectFind(FINDS[0], progress, job);
+  assert.deepEqual(played(), ['find.mp3', 'money.mp3']);
+  collectFind(FINDS[0], progress, job);
+  assert.deepEqual(played(), ['money.mp3'], 'objet déjà dans la collection');
 });
 
 test('chaque son de récompense existe et est chargé d’avance', () => {

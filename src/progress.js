@@ -37,8 +37,7 @@ function browserStorage() {
 export class Progress {
   #storage;
   #data;
-  #listeners = new Set();
-  #purchaseListeners = new Set();
+  #listeners = { change: new Set(), purchase: new Set(), find: new Set() };
 
   /** `storage` : où sauvegarder, ou null pour ne rien lire ni écrire. */
   constructor(storage = browserStorage()) {
@@ -76,7 +75,7 @@ export class Progress {
     this.#data.money -= price;
     this.#data.upgrades.set(id, this.upgradeLevel(id) + 1);
     this.#changed();
-    for (const listener of this.#purchaseListeners) listener({ id, level: this.upgradeLevel(id), price });
+    this.#tell('purchase', { id, level: this.upgradeLevel(id), price });
     return true;
   }
 
@@ -102,18 +101,31 @@ export class Progress {
   addFind(findId) {
     this.#data.finds.set(findId, this.timesFound(findId) + 1);
     this.#changed();
+    this.#tell('find', { id: findId, count: this.timesFound(findId) });
   }
 
   /** Appelle `listener(progress)` à chaque changement. Renvoie la fonction qui arrête l'écoute. */
   onChange(listener) {
-    this.#listeners.add(listener);
-    return () => this.#listeners.delete(listener);
+    return this.#listen('change', listener);
   }
 
   /** Appelle `listener({ id, level, price })` après chaque amélioration achetée. Renvoie la fonction qui arrête l'écoute. */
   onPurchase(listener) {
-    this.#purchaseListeners.add(listener);
-    return () => this.#purchaseListeners.delete(listener);
+    return this.#listen('purchase', listener);
+  }
+
+  /** Appelle `listener({ id, count })` après chaque objet rare trouvé ; `count` vaut 1 la première fois. Renvoie la fonction qui arrête l'écoute. */
+  onFind(listener) {
+    return this.#listen('find', listener);
+  }
+
+  #listen(event, listener) {
+    this.#listeners[event].add(listener);
+    return () => this.#listeners[event].delete(listener);
+  }
+
+  #tell(event, value) {
+    for (const listener of this.#listeners[event]) listener(value);
   }
 
   #changed() {
@@ -125,6 +137,6 @@ export class Progress {
     } catch {
       // Stockage bloqué ou plein : la progression vaut pour cette visite.
     }
-    for (const listener of this.#listeners) listener(this);
+    this.#tell('change', this);
   }
 }

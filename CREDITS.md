@@ -15,6 +15,7 @@ La licence a été lue sur la page de chaque son, à la date de téléchargement
 | `money.mp3` | Argent gagné | 50 RPG sound effects (`handleCoins2.ogg`) | Kenney | OpenGameArt | https://opengameart.org/content/50-rpg-sound-effects | CC0 | 2026-12-31 |
 | `contract.mp3` | Contrat terminé | 85 Short music jingles (`jingles_STEEL10.ogg`) | Kenney | OpenGameArt | https://opengameart.org/content/85-short-music-jingles | CC0 | 2026-12-31 |
 | `upgrade.mp3` | Amélioration achetée | 85 Short music jingles (`jingles_STEEL16.ogg`) | Kenney | OpenGameArt | https://opengameart.org/content/85-short-music-jingles | CC0 | 2026-12-31 |
+| `find.mp3` | Objet rare trouvé | 85 Short music jingles (`jingles_STEEL02.ogg`) | Kenney | OpenGameArt | https://opengameart.org/content/85-short-music-jingles | CC0 | 2026-12-31 |
 
 ## Fichiers téléchargés et modifications
 
@@ -40,6 +41,7 @@ Ces sons viennent d'archives publiées par Kenney, qui contiennent aussi un fich
 | `money.mp3` | https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip | `OGG/handleCoins2.ogg` | `3ae398ad63e293f9c450bda22d5d81c3af69c74df66fc1400f33c012c0bbc231` |
 | `contract.mp3` | https://opengameart.org/sites/default/files/jingleSounds_Kenney.zip | `OGG/jingles_STEEL/jingles_STEEL10.ogg` | `be324b6cf26e35c95c2a344569a2470512819d0246cc81328bef3499de3682e5` |
 | `upgrade.mp3` | https://opengameart.org/sites/default/files/jingleSounds_Kenney.zip | `OGG/jingles_STEEL/jingles_STEEL16.ogg` | `be324b6cf26e35c95c2a344569a2470512819d0246cc81328bef3499de3682e5` |
+| `find.mp3` | https://opengameart.org/sites/default/files/jingleSounds_Kenney.zip | `OGG/jingles_STEEL/jingles_STEEL02.ogg` | `be324b6cf26e35c95c2a344569a2470512819d0246cc81328bef3499de3682e5` |
 
 ## Ajouter un son
 
