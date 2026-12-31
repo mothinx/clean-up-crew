@@ -13,7 +13,7 @@ export class WishDisplay {
     document.getElementById('hud').append(this.#panel);
   }
 
-  load(contract) {
+  show(contract) {
     this.#panel.hidden = !contract.wishes?.length;
     this.#panel.replaceChildren('Pour un pourboire', createWishList(contract));
   }

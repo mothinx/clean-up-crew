@@ -1,8 +1,9 @@
 import './contracts.css';
 import { element, euros, quote } from '../dom.js';
 import { createWishList } from '../tips/wishList.js';
-import { CONTRACTS, missingContract } from './index.js';
+import { CONTRACTS, missingRequirements } from './index.js';
 import { contractPay } from './pay.js';
+import { TASKS } from './tasks/index.js';
 import { visitOf } from './visits.js';
 
 /** Liste des contrats. `onAccept(contract)` : le joueur en choisit un. */
@@ -12,18 +13,20 @@ export function createContractMenu(progress, onAccept) {
 }
 
 function createCard(contract, progress, onAccept) {
-  const missing = missingContract(contract, progress);
+  const missing = missingRequirements(contract, progress);
+  const locked = missing.length > 0;
+  const work = Object.entries(contract.tasks).map(([task, elements]) => TASKS[task].todo(elements.length));
   const times = progress.timesCompleted(contract.id);
-  const accept = element('button', { type: 'button', disabled: missing !== null }, missing ? 'Verrouillé' : 'Accepter');
+  const accept = element('button', { type: 'button', disabled: locked }, locked ? 'Verrouillé' : 'Accepter');
   accept.addEventListener('click', () => onAccept(contract));
-  return element('li', { className: missing ? 'locked' : '' },
+  return element('li', { className: locked ? 'locked' : '' },
     element('div', { className: 'difficulty' }, contract.difficulty, times ? ' · Déjà fait ✓' : ''),
     element('h2', {}, contract.title),
     element('blockquote', {}, quote(visitOf(contract, times).message), element('cite', {}, contract.client)),
-    element('div', { className: 'work' }, `${contract.stains.length} taches, ${contract.litter.length} détritus`),
+    element('div', { className: 'work' }, work.join(', ')),
     element('div', { className: 'pay' }, euros(contractPay(contract))),
     createWishList(contract),
     accept,
-    element('div', { className: 'condition' }, missing ? `Terminez d’abord ${quote(missing.title)}.` : ''),
+    element('div', { className: 'condition' }, missing.join(' ')),
   );
 }

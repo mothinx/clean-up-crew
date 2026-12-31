@@ -1,17 +1,18 @@
-import { easy } from './easy.js';
-import { hard } from './hard.js';
 import { bakery } from './bakery.js';
+import { easy } from './easy.js';
 import { filming } from './filming.js';
+import { hard } from './hard.js';
 import { medium } from './medium.js';
 import { retiree } from './retiree.js';
 
 /**
- * Contrats, du plus simple au plus difficile. Aucun affichage ici : l'écran qui les propose est à part (menu.js).
+ * Contrats, dans l'ordre où le joueur les voit. Aucun affichage ici : l'écran qui les propose est à part (menu.js).
  * id : écrit dans la sauvegarde du joueur, à ne jamais changer. bonus : prime de fin, en euros.
- * after : id du contrat à terminer pour ouvrir celui-ci, ou null.
- * thanks : affiché avec la paie. visits (facultatif) : ce que dit le client les fois suivantes, voir visits.js.
+ * message : ce que le client demande. thanks : ce qu'il dit avec la paie.
+ * visits (facultatif) : ce qu'il dit les fois suivantes, voir visits.js.
  * wishes (facultatif) : ses petites demandes, payées en pourboires, voir ../tips/index.js.
- * stains : voir placement.js. litter : [type, x, z], hors des maisons et des obstacles.
+ * requires : conditions pour l'ouvrir, voir requirements.js. Vide : ouvert dès le début.
+ * tasks : le travail demandé, { sorte: éléments }. Sortes possibles : tasks/index.js. Une seule peut suffire.
  */
 export const CONTRACTS = [
   easy,
@@ -24,10 +25,8 @@ export const CONTRACTS = [
 
 export const findContract = (id) => CONTRACTS.find((contract) => contract.id === id);
 
-/** Contrat à terminer avant celui-ci, ou null s'il est ouvert. */
-export function missingContract(contract, progress) {
-  if (!contract.after || progress.timesCompleted(contract.after) > 0) return null;
-  return findContract(contract.after);
-}
+/** Ce qu'il reste à faire pour ouvrir un contrat, en phrases. Vide s'il est ouvert. */
+export const missingRequirements = (contract, progress) =>
+  contract.requires.filter(({ met }) => !met(progress)).map(({ text }) => text(CONTRACTS));
 
-export const isUnlocked = (contract, progress) => missingContract(contract, progress) === null;
+export const isUnlocked = (contract, progress) => contract.requires.every(({ met }) => met(progress));
