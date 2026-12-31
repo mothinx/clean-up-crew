@@ -18,6 +18,7 @@ class Stain {
   #local = new THREE.Vector3();
 
   constructor({ type, size, position, angle = 0, floor: isFloor, tag: tagStyle }, index) {
+    this.id = type; // Clé dans STAIN_TYPES.
     this.type = STAIN_TYPES[type];
     this.size = size;
     this.clean = false;

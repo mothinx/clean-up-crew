@@ -11,6 +11,7 @@ import { MoneyDisplay } from './money.js';
 import { Player } from './player.js';
 import { Progress } from './progress.js';
 import { createSkyline } from './skyline.js';
+import { WishDisplay } from './tips/wishList.js';
 import { createWorld } from './world.js';
 
 const params = new URLSearchParams(location.search);
@@ -41,6 +42,7 @@ const player = new Player(camera, world.colliders);
 // La mesure de performance ne touche pas à la sauvegarde.
 const progress = measuring ? new Progress(null) : new Progress();
 const moneyDisplay = new MoneyDisplay(progress);
+const wishDisplay = new WishDisplay();
 const job = new Job({ progress, onGain: (amount) => moneyDisplay.showGain(amount) });
 const collecting = new Collecting({
   scene, camera, world, hud, anisotropy,
@@ -82,6 +84,7 @@ const input = new Input({
 });
 
 function startContract(contract) {
+  wishDisplay.load(contract);
   for (const system of systems) system.load?.(contract);
   reset();
 }

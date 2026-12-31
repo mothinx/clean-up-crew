@@ -1,3 +1,4 @@
+import { fewTrips, stainsFirst } from '../tips/rules.js';
 import { floor, onFront, onOuterWall, onSide, tag } from './placement.js';
 
 /** Surtout balai et serpillière, dans la moitié ouest du quartier. */
@@ -8,6 +9,20 @@ export const easy = {
   client: 'Mme Perrin, retraitée',
   message: 'Ma petite-fille arrive ce soir et je n’ose plus ouvrir les volets. Commencez par les feuilles, le reste suivra !',
   thanks: 'Je vois enfin mon trottoir. Passez prendre un café quand vous voulez !',
+  visits: [
+    {
+      message: 'Ma petite-fille est repartie, les feuilles sont revenues. J’aurais préféré l’inverse.',
+      thanks: 'Elle veut faire votre métier plus tard. Je lui ai dit que c’était une excellente idée.',
+    },
+    {
+      message: 'C’est encore moi ! J’ai fait un gâteau, et il me faut quelqu’un pour le finir. Et pour le trottoir.',
+      thanks: 'Prenez une deuxième part. Si, si, j’insiste.',
+    },
+  ],
+  wishes: [
+    { text: 'Balayer toutes les feuilles avant les autres taches', tip: 20, granted: stainsFirst('dust') },
+    { text: 'Vider le sac 3 fois au plus', tip: 10, granted: fewTrips(3) },
+  ],
   bonus: 50,
   after: null,
   stains: [

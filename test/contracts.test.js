@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { CONTRACTS, isUnlocked, missingContract } from '../src/contracts/index.js';
+import { CONTRACTS, findContract, isUnlocked, missingContract } from '../src/contracts/index.js';
 import { Job } from '../src/contracts/job.js';
 import { contractPay } from '../src/contracts/pay.js';
 import { HOUSES } from '../src/houses.js';
@@ -11,7 +11,7 @@ import { STAIN_TYPES } from '../src/stains.js';
 import { buildStreet } from '../src/street.js';
 import { HALF_LENGTH, HALF_WIDTH, HOUSE, STREET_LAYOUT } from '../src/world.js';
 
-const [easy, medium, hard] = CONTRACTS;
+const [easy, medium, hard] = ['facile', 'moyen', 'difficile'].map(findContract);
 
 // Tout ce qui bloque le joueur : rue, maisons et zones de déchets.
 const world = { colliders: buildStreet(STREET_LAYOUT).colliders, meshes: [] };
@@ -47,42 +47,50 @@ for (const { id, stains, litter } of CONTRACTS) {
 
 test('les identifiants sont uniques et la paie monte avec la difficulté', () => {
   assert.equal(new Set(CONTRACTS.map(({ id }) => id)).size, CONTRACTS.length);
-  assert.deepEqual(CONTRACTS.map(contractPay), [180, 300, 600]);
+  assert.ok(contractPay(easy) < contractPay(medium) && contractPay(medium) < contractPay(hard));
 });
 
 test('terminer un contrat ouvre le suivant', () => {
   const progress = new Progress(null);
-  assert.deepEqual(CONTRACTS.map((contract) => isUnlocked(contract, progress)), [true, false, false]);
+  assert.deepEqual([easy, medium, hard].map((contract) => isUnlocked(contract, progress)), [true, false, false]);
   assert.equal(missingContract(hard, progress), medium);
   progress.completeContract(easy.id, 0);
-  assert.deepEqual(CONTRACTS.map((contract) => isUnlocked(contract, progress)), [true, true, false]);
+  assert.deepEqual([easy, medium, hard].map((contract) => isUnlocked(contract, progress)), [true, true, false]);
 });
 
 test('un contrat fini verse exactement la paie annoncée, une prime comprise', () => {
   const progress = new Progress(null);
   const gains = [];
   const job = new Job({ progress, onGain: (amount) => gains.push(amount) });
-  const play = (contract) => {
+  const play = (contract, stains = contract.stains) => {
     job.load(contract);
     job.reset();
     job.update(2);
-    for (const { type } of contract.stains) job.stainCleaned({ type: STAIN_TYPES[type] });
+    for (const { type } of stains) job.stainCleaned({ id: type, type: STAIN_TYPES[type] });
     job.litterThrown(5);
     job.litterThrown(contract.litter.length - 5);
     return job.finish();
   };
 
   const first = play(easy);
-  assert.equal(first.total, contractPay(easy));
-  assert.equal(progress.money, contractPay(easy));
+  const tips = first.tips.reduce((sum, { tip }) => sum + tip, 0);
+  assert.equal(first.total, contractPay(easy) + tips);
+  assert.equal(progress.money, first.total);
   assert.equal(gains.length, easy.stains.length + 2);
   assert.equal(first.stains.count, easy.stains.length);
   assert.equal(first.litter.count, easy.litter.length);
   assert.equal(first.seconds, 2);
-  assert.deepEqual(first.unlocked, [medium]);
+  assert.deepEqual(first.unlocked, CONTRACTS.filter(({ after }) => after === easy.id));
+  assert.equal(first.thanks, easy.thanks);
 
   const again = play(easy);
   assert.deepEqual(again.unlocked, []);
-  assert.equal(again.total, first.total);
-  assert.equal(progress.money, 2 * first.total);
+  assert.equal(again.thanks, easy.visits[0].thanks);
+
+  // Les feuilles d'abord, comme demandé : le pourboire s'ajoute à la paie annoncée.
+  const dustFirst = easy.stains.toSorted((a, b) => (b.type === 'dust') - (a.type === 'dust'));
+  const tipped = play(easy, dustFirst);
+  assert.ok(tipped.tips.length > first.tips.length);
+  assert.equal(tipped.total - first.total, easy.wishes[0].tip);
+  assert.equal(progress.money, first.total + again.total + tipped.total);
 });

@@ -1,7 +1,9 @@
+import { grantedWishes } from '../tips/index.js';
 import { CONTRACTS, isUnlocked } from './index.js';
 import { LITTER_PAY } from './pay.js';
+import { visitOf } from './visits.js';
 
-/** Le contrat en cours : paie chaque tache et chaque détritus aussitôt, puis la prime à la fin. */
+/** Le contrat en cours : paie chaque tache et chaque détritus aussitôt, puis la prime et les pourboires à la fin. */
 export class Job {
   /** `onGain(montant)` : appelée à chaque gain en jeu, pour l'afficher. */
   constructor({ progress, onGain }) {
@@ -17,6 +19,7 @@ export class Job {
 
   reset() {
     this.seconds = 0;
+    this.log = []; // Ce qui a été fait, dans l'ordre : voir ../tips/rules.js.
     this.stains = { count: 0, pay: 0 };
     this.litter = { count: 0, pay: 0 };
   }
@@ -26,10 +29,12 @@ export class Job {
   }
 
   stainCleaned(stain) {
+    this.log.push({ kind: 'stain', type: stain.id });
     this.#pay(this.stains, 1, stain.type.pay);
   }
 
   litterThrown(count) {
+    this.log.push({ kind: 'litter', count });
     this.#pay(this.litter, count, count * LITTER_PAY);
   }
 
@@ -40,14 +45,17 @@ export class Job {
     this.onGain(amount);
   }
 
-  /** Verse la prime et renvoie le bilan : `unlocked` liste les contrats qui viennent de s'ouvrir. */
+  /** Verse la prime et les pourboires, puis renvoie le bilan : `unlocked` liste les contrats qui viennent de s'ouvrir. */
   finish() {
     const { contract, progress, seconds, stains, litter } = this;
     const locked = CONTRACTS.filter((other) => !isUnlocked(other, progress));
-    progress.completeContract(contract.id, contract.bonus);
+    const { thanks } = visitOf(contract, progress.timesCompleted(contract.id));
+    const tips = grantedWishes(contract, this.log);
+    const extra = contract.bonus + tips.reduce((sum, { tip }) => sum + tip, 0);
+    progress.completeContract(contract.id, extra);
     return {
-      contract, seconds, stains, litter,
-      total: stains.pay + litter.pay + contract.bonus,
+      contract, thanks, seconds, stains, litter, tips,
+      total: stains.pay + litter.pay + extra,
       unlocked: locked.filter((other) => isUnlocked(other, progress)),
     };
   }

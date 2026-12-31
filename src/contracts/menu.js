@@ -1,7 +1,9 @@
 import './contracts.css';
 import { element, euros, quote } from '../dom.js';
+import { createWishList } from '../tips/wishList.js';
 import { CONTRACTS, missingContract } from './index.js';
 import { contractPay } from './pay.js';
+import { visitOf } from './visits.js';
 
 /** Liste des contrats. `onAccept(contract)` : le joueur en choisit un. */
 export function createContractMenu(progress, onAccept) {
@@ -17,9 +19,10 @@ function createCard(contract, progress, onAccept) {
   return element('li', { className: missing ? 'locked' : '' },
     element('div', { className: 'difficulty' }, contract.difficulty, times ? ' · Déjà fait ✓' : ''),
     element('h2', {}, contract.title),
-    element('blockquote', {}, quote(contract.message), element('cite', {}, contract.client)),
+    element('blockquote', {}, quote(visitOf(contract, times).message), element('cite', {}, contract.client)),
     element('div', { className: 'work' }, `${contract.stains.length} taches, ${contract.litter.length} détritus`),
     element('div', { className: 'pay' }, euros(contractPay(contract))),
+    createWishList(contract),
     accept,
     element('div', { className: 'condition' }, missing ? `Terminez d’abord ${quote(missing.title)}.` : ''),
   );
