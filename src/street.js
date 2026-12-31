@@ -301,7 +301,7 @@ function createMaterials(layout, anisotropy) {
     bark: surface('bark', 512),
     iron: surface('iron', 512, { metalness: 0.5 }),
     steel: new THREE.MeshStandardMaterial({ color: 0x3b4144, roughness: 0.42, metalness: 0.55 }),
-    lens: new THREE.MeshStandardMaterial({ color: 0xd9dcd6, roughness: 0.2 }),
+    lens: new THREE.MeshStandardMaterial({ color: 0xd9dcd6, roughness: 0.2, userData: { glow: 0xffdca8 } }),
     leaves,
   };
 }

@@ -22,6 +22,11 @@ export class Collecting {
     return this.litter.left === 0;
   }
 
+  /** Ce qu'il y a à jeter, pour faire revivre les alentours (voir revival/life.js). */
+  get chores() {
+    return this.litter.items.map((item) => ({ position: item.ground, isDone: () => item.state === 'thrown' }));
+  }
+
   interact() {
     const carried = this.litter.bag.length;
     if (this.litter.interact(this.camera) === 'throw') this.onThrown(carried);

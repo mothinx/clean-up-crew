@@ -38,6 +38,11 @@ export class Cleaning {
     return this.stains.every(({ clean }) => clean);
   }
 
+  /** Ce qu'il y a à nettoyer, pour faire revivre les alentours (voir revival/life.js). */
+  get chores() {
+    return this.stains.map((stain) => ({ position: stain.mesh.position, isDone: () => stain.clean }));
+  }
+
   selectTool(index) {
     if (index !== this.#toolIndex) this.toolView.select(index);
     this.#toolIndex = index;

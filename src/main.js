@@ -14,6 +14,7 @@ import { placeOf } from './places/index.js';
 import { Worlds } from './places/worlds.js';
 import { Player } from './player.js';
 import { Progress } from './progress.js';
+import { Reviving } from './revival/index.js';
 import { TOOLS } from './tools/index.js';
 import { Equipment } from './upgrades/equipment.js';
 import { createVolumeControl } from './volume.js';
@@ -76,13 +77,15 @@ const base = new Base({
 // Une fonctionnalité du jeu : reset() en arrivant dans un lieu, update(dt, input) quand on joue et, au besoin,
 // enter(lieu) et load(contract) avant ce reset(), animate(dt) hors pause, stop() quand la partie s'arrête,
 // leave() quand on quitte le lieu, interact(), selectTool(index) et cycleTool(pas) pour les touches,
-// done quand son objectif est atteint : le contrat est fini quand ils le sont tous.
+// done quand son objectif est atteint : le contrat est fini quand ils le sont tous,
+// chores pour ce qu'il y a à faire, qui ranime les alentours une fois fini (voir revival/life.js).
 // Le joueur passe en premier : la visée des autres dépend de sa position.
 const workSystems = [
   player,
   cleaning,
   collecting,
   job,
+  new Reviving(camera, () => workSystems), // Après ceux qui posent les taches et les détritus.
 ];
 
 // Un lieu : { scene, colliders, start: { x, z, yaw }, systems, hands }. `hands` est l'outil en main, s'il y en a un.
@@ -254,6 +257,7 @@ if (import.meta.env.MODE !== 'production') {
     THREE, renderer, camera, progress, litter: collecting.litter,
     get scene() { return place.scene; },
     get world() { return place; },
-    cleaning, player, sounds, base, startContract, showBase, state: () => state,
+    systems: workSystems,
+    contracts: CONTRACTS, cleaning, player, sounds, base, startContract, showBase, state: () => state,
   };
 }

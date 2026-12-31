@@ -21,7 +21,7 @@ function addLight(scene, city) {
   scene.background = city.background;
   scene.environment = city.environment;
   scene.environmentIntensity = city.environmentIntensity;
-  scene.fog = city.fog;
+  scene.fog = city.fog.clone(); // Celui du quartier s'assombrit quand il est sale.
   scene.add(new THREE.HemisphereLight(0xdfe6ec, 0x6d6a64, 1.15));
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.5);
   sun.position.set(12, 24, 9);
