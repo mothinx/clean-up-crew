@@ -1,0 +1,202 @@
+import * as THREE from 'three';
+import { moveWithCollisions } from './collision.js';
+import { Effects } from './effects.js';
+import { Hud } from './hud.js';
+import { Input } from './input.js';
+import { createStains } from './stains.js';
+import { TOOLS, ToolView } from './tools.js';
+import { createWorld } from './world.js';
+
+const EYE_HEIGHT = 1.65;
+const PLAYER_RADIUS = 0.4;
+const WALK_SPEED = 4.5;
+const RUN_SPEED = 7.5;
+const MAX_PITCH = 1.5;
+const FINDER_FROM = 3;
+
+const hud = new Hud(() => play());
+const canvas = document.getElementById('game');
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+} catch (error) {
+  hud.setError('Votre navigateur ne peut pas afficher la 3D : WebGL 2 est indisponible ou désactivé.');
+  throw error;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.autoClear = false;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, 1, 0.05, 120);
+camera.rotation.order = 'YXZ';
+scene.add(camera);
+
+const world = createWorld(scene, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+const stains = createStains(scene);
+const toolView = new ToolView(1);
+const effects = new Effects(scene);
+
+// La ville ne bouge pas : on ne calcule les ombres qu'une fois.
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
+
+let state = 'menu'; // menu, playing, paused, won
+let elapsed = 0;
+let toolIndex = 0;
+
+const input = new Input({
+  active: () => state === 'playing',
+  onLook(dx, dy) {
+    camera.rotation.y -= dx;
+    camera.rotation.x = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, camera.rotation.x - dy));
+  },
+  onSelectTool: selectTool,
+  onCycleTool: (step) => selectTool((toolIndex + step + TOOLS.length) % TOOLS.length),
+});
+
+function selectTool(index) {
+  if (index !== toolIndex) toolView.select(index);
+  toolIndex = index;
+  effects.stop();
+  hud.setTool(index);
+}
+
+function reset() {
+  elapsed = 0;
+  for (const stain of stains) stain.reset();
+  camera.position.set(-21, EYE_HEIGHT, 0);
+  camera.rotation.set(-0.08, -Math.PI / 2, 0);
+  selectTool(0);
+}
+
+async function play() {
+  try {
+    await canvas.requestPointerLock();
+  } catch {
+    // Après Échap, le navigateur refuse de recapturer la souris pendant environ une seconde.
+    hud.setError('Le navigateur n’a pas pu capturer la souris. Attendez une seconde, puis réessayez.');
+  }
+}
+
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement === canvas) {
+    if (state === 'won') reset();
+    state = 'playing';
+    hud.showGame();
+  } else if (state === 'playing') {
+    state = 'paused';
+    input.release();
+    effects.stop();
+    hud.showPause();
+  }
+});
+
+function win() {
+  state = 'won';
+  input.release();
+  effects.stop();
+  document.exitPointerLock();
+  hud.showVictory(elapsed, stains.length);
+}
+
+const raycaster = new THREE.Raycaster();
+const center = new THREE.Vector2();
+const hit = { point: new THREE.Vector3(), normal: new THREE.Vector3(), distance: 0 };
+
+function aim(reach) {
+  camera.updateMatrixWorld();
+  raycaster.setFromCamera(center, camera);
+  raycaster.far = reach;
+  const [first] = raycaster.intersectObjects(world.meshes, false);
+  if (!first) return null;
+  hit.point.copy(first.point);
+  hit.normal.copy(first.face.normal);
+  hit.distance = first.distance;
+  return hit;
+}
+
+function movePlayer(dt) {
+  const { x, y } = input.direction;
+  const step = (input.running ? RUN_SPEED : WALK_SPEED) * dt;
+  const sin = Math.sin(camera.rotation.y);
+  const cos = Math.cos(camera.rotation.y);
+  moveWithCollisions(camera.position, (x * cos - y * sin) * step, (-x * sin - y * cos) * step, PLAYER_RADIUS, world.colliders);
+  return x !== 0 || y !== 0;
+}
+
+function nearestStain(dirty) {
+  if (dirty.length === 0 || dirty.length > FINDER_FROM) return null;
+  let nearest = { distance: Infinity };
+  for (const { mesh } of dirty) {
+    const dx = mesh.position.x - camera.position.x;
+    const dz = mesh.position.z - camera.position.z;
+    const distance = Math.hypot(dx, dz);
+    // Angle à l'écran : 0 = devant, positif = à droite.
+    if (distance < nearest.distance) nearest = { distance, angle: Math.atan2(dx, -dz) + camera.rotation.y };
+  }
+  return nearest;
+}
+
+function updateGame(dt) {
+  elapsed += dt;
+  const moving = movePlayer(dt);
+  const tool = TOOLS[toolIndex];
+  const target = aim(tool.reach);
+
+  if (input.using) {
+    effects.use(dt, tool.id, camera, target, tool.reach);
+    if (target) {
+      for (const stain of stains) {
+        const rate = stain.type.tool === tool.id ? tool.rate : tool.slowRate;
+        stain.scrub(target.point, tool.radius, rate * dt);
+      }
+    }
+  } else {
+    effects.stop();
+  }
+
+  const dirty = stains.filter((stain) => !stain.clean);
+  toolView.update(dt, input.using, moving);
+  hud.setProgress(dirty.length, stains.length);
+  hud.setHint(target && dirty.find((stain) => stain.contains(target.point)), tool);
+  hud.setFinder(nearestStain(dirty));
+  if (dirty.length === 0) win();
+}
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  for (const view of [camera, toolView.camera]) {
+    view.aspect = innerWidth / innerHeight;
+    view.updateProjectionMatrix();
+  }
+}
+addEventListener('resize', resize);
+resize();
+reset();
+
+let previous = performance.now();
+renderer.setAnimationLoop((now) => {
+  // Borné : après un onglet en arrière-plan, on ne traverse pas les murs.
+  const dt = Math.max(0, Math.min((now - previous) / 1000, 0.05));
+  previous = now;
+
+  if (state === 'playing') updateGame(dt);
+  if (state !== 'paused') {
+    for (const stain of stains) stain.update(dt);
+    effects.update(dt);
+  }
+
+  renderer.clear();
+  renderer.render(scene, camera);
+  if (state === 'playing' || state === 'paused') {
+    renderer.clearDepth();
+    renderer.render(toolView.scene, toolView.camera);
+  }
+});
+
+// Accès pour les tests automatiques, absent du jeu publié.
+if (import.meta.env.MODE !== 'production') {
+  window.__game = { THREE, renderer, scene, camera, stains, world, state: () => state };
+}

@@ -1,0 +1,80 @@
+import { TOOLS } from './tools.js';
+
+const $ = (id) => document.getElementById(id);
+
+export function formatTime(seconds) {
+  const total = Math.round(seconds);
+  const minutes = Math.floor(total / 60);
+  return minutes ? `${minutes}\u00a0min\u00a0${String(total % 60).padStart(2, '0')}\u00a0s` : `${total}\u00a0s`;
+}
+
+// N'écrit dans la page que si la valeur change : ces méthodes sont appelées à chaque frame.
+function setText(element, text) {
+  if (element.textContent !== text) element.textContent = text;
+}
+
+export class Hud {
+  constructor(onPlay) {
+    this.items = TOOLS.map(({ short }, index) => {
+      const item = document.createElement('li');
+      const key = document.createElement('b');
+      key.textContent = index + 1;
+      item.append(key, short);
+      $('tools').append(item);
+      return item;
+    });
+    $('play').addEventListener('click', onPlay);
+  }
+
+  setTool(index) {
+    this.items.forEach((item, i) => item.classList.toggle('active', i === index));
+  }
+
+  setProgress(left, total) {
+    setText($('remaining'), `${left} / ${total}`);
+    $('bar-fill').style.width = `${(1 - left / total) * 100}%`;
+  }
+
+  setHint(stain, tool) {
+    const hint = $('hint');
+    if (!stain) return setText(hint, '');
+    const best = TOOLS.findIndex(({ id }) => id === stain.type.tool);
+    const good = TOOLS[best] === tool;
+    hint.className = good ? 'good' : 'slow';
+    setText(hint, good ? stain.type.name : `${stain.type.name} : plus rapide avec ${best + 1} (${TOOLS[best].short})`);
+  }
+
+  /** Flèche vers la tache la plus proche, pour ne pas chercher les dernières. */
+  setFinder(target) {
+    $('finder').hidden = !target;
+    if (!target) return;
+    $('finder-arrow').style.transform = `rotate(${target.angle}rad)`;
+    setText($('finder-distance'), `Tache la plus proche : ${Math.round(target.distance)} m`);
+  }
+
+  showGame() {
+    $('hud').hidden = false;
+    $('overlay').hidden = true;
+    this.setError('');
+  }
+
+  showPause() {
+    this.#showOverlay('Pause', 'Il reste des taches à nettoyer.', 'Reprendre', true);
+  }
+
+  showVictory(seconds, total) {
+    this.#showOverlay('Quartier nettoyé !', `Bravo, vous avez nettoyé les ${total} taches en ${formatTime(seconds)}.`, 'Rejouer', false);
+  }
+
+  setError(message) {
+    setText($('overlay-error'), message);
+  }
+
+  #showOverlay(title, text, button, controls) {
+    setText($('overlay-title'), title);
+    setText($('overlay-text'), text);
+    setText($('play'), button);
+    $('controls').hidden = !controls;
+    $('overlay').hidden = false;
+  }
+}

@@ -1,6 +1,21 @@
 # Clean Up Crew
 
-Jeu vidéo en cours de développement.
+Jeu vidéo en cours de développement : un jeu 3D à la première personne où l'on nettoie un quartier. Three.js, compilé avec Vite, sans moteur de jeu.
+
+## Commandes
+
+- `npm install`, puis `npm run dev` : jouer en local.
+- `npm test` : tests de la logique (nettoyage, collisions).
+- `npm run build` : version publiée, dans `dist/`.
+
+Chaque fusion sur `main` republie le jeu sur GitHub Pages ([deploy.yml](.github/workflows/deploy.yml)).
+
+## Règles du code
+
+- Lire les touches avec `event.code` (position physique), jamais `event.key` : le jeu doit marcher en AZERTY et en QWERTY.
+- Les textures sont dessinées par le code ([src/textures.js](src/textures.js)), sans fichier image.
+- Pour ajouter une tache, compléter la liste `STAINS` de [src/stains.js](src/stains.js).
+- `npx vite build --mode e2e` expose `window.__game` pour piloter le jeu depuis un test ; la version publiée ne l'a pas.
 
 ## Skills du projet
 
