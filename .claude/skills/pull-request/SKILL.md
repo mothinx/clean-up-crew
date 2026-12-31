@@ -5,7 +5,7 @@ description: "À utiliser dès qu'une tâche de code est terminée et qu'il faut
 
 # Créer une pull request
 
-Une fois la tâche accomplie, ouvre une pull request vers `main` en suivant ces règles. Ne la fusionne pas toi-même, sauf si Julien le demande explicitement : suis alors le skill [`merge-pull-request`](../merge-pull-request/SKILL.md).
+Une fois la tâche accomplie, ouvre une pull request vers `main` en suivant ces règles. Le niveau de risque décide de la suite : 🟢 Low ou 🟡 Medium, tu la fusionnes toi-même ; 🔴 High, Julien la relit (voir [Après l'ouverture](#après-louverture)).
 
 ## Avant de l'ouvrir
 
@@ -67,7 +67,7 @@ Choisis un seul niveau, garde son emoji de couleur dans le titre de la section (
 - 🟡 **Medium** : change une mécanique, une interface ou du code partagé ; un bug gênerait le joueur sans bloquer le jeu.
 - 🔴 **High** : touche au moteur, à la boucle de jeu, aux sauvegardes, au réseau, aux dépendances majeures ou aux données ; peut faire planter le jeu ou perdre une progression.
 
-Entre deux niveaux, prends le plus élevé. Décris des problèmes concrets, pas « risque de bugs ».
+Ce niveau décide si Julien relit la pull request avant la fusion : une Low ou une Medium part sur `main` sans relecture. Ne le baisse jamais pour pouvoir fusionner. Entre deux niveaux, prends le plus élevé. Décris des problèmes concrets, pas « risque de bugs ».
 
 ## Sécurité
 
@@ -127,4 +127,8 @@ C'est un ordre de grandeur de la marge disponible. Il sert de repère pour une m
 
 ## Après l'ouverture
 
-Relis la pull request telle qu'elle s'affiche sur GitHub, puis donne son lien avec le niveau de risque et le point principal à vérifier. Si de nouveaux commits changent le comportement, mets à jour les sections concernées.
+1. Relis la pull request telle qu'elle s'affiche sur GitHub.
+2. Selon le niveau de risque :
+   - 🟢 **Low** ou 🟡 **Medium** : continue tout de suite avec le skill [`merge-pull-request`](../merge-pull-request/SKILL.md), jusqu'à la fusion, sans attendre de demande.
+   - 🔴 **High** : ne fusionne pas. Donne à Julien le lien, ce qui rend la pull request High et le point principal à vérifier, puis attends sa décision.
+3. Si de nouveaux commits changent le comportement, mets à jour les sections concernées, niveau de risque compris.
