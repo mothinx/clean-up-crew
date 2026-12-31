@@ -10,7 +10,7 @@ const SENSITIVITY = 0.0022;
 
 export class Input {
   /** `active` : fonction qui dit si la partie est en cours. */
-  constructor({ active, onLook, onCrouch, onSelectTool, onCycleTool }) {
+  constructor({ active, onLook, onCrouch, onJump, onSelectTool, onCycleTool }) {
     this.keys = new Set();
     this.using = false;
 
@@ -19,7 +19,8 @@ export class Input {
       const digit = /^(?:Digit|Numpad)([123])$/.exec(event.code);
       if (digit) onSelectTool(Number(digit[1]) - 1);
       if (event.code === 'KeyC' && !event.repeat) onCrouch();
-      if (event.code in MOVES) event.preventDefault();
+      if (event.code === 'Space' && !event.repeat) onJump();
+      if (event.code in MOVES || event.code === 'Space') event.preventDefault();
       this.keys.add(event.code);
     });
     addEventListener('keyup', (event) => this.keys.delete(event.code));
