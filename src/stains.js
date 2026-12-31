@@ -2,20 +2,12 @@ import * as THREE from 'three';
 import { StainMask } from './stainMask.js';
 import { createStainMaterial } from './stainMaterial.js';
 import { MASK_SIZE as SIZE, paintStain } from './stainPainter.js';
+import { STAIN_TYPES } from './stainTypes/index.js';
 
 // Sous ce seuil, le reste disparaît tout seul : pas de chasse au dernier pixel.
 const CLEAN_THRESHOLD = 0.12;
 
-/**
- * `tool` : l'outil le plus efficace. Les autres marchent aussi, mais lentement. Leur paie est dans balance.js.
- * `toughName` : son nom quand la tache est tenace, voir upgrades/toughStains.js.
- */
-export const STAIN_TYPES = {
-  moss: { name: 'Mousse', toughName: 'Mousse tenace', tool: 'washer' },
-  graffiti: { name: 'Graffiti', toughName: 'Graffiti tenace', tool: 'washer' },
-  dust: { name: 'Poussière et feuilles', toughName: 'Feuilles tenaces', tool: 'broom' },
-  mud: { name: 'Boue', toughName: 'Boue tenace', tool: 'mop' },
-};
+export { STAIN_TYPES };
 
 class Stain {
   #local = new THREE.Vector3();
