@@ -5,6 +5,7 @@ paths:
 
 # Upgrades
 
-- Pour ajouter un upgrade ou un niveau, compléter `UPGRADES` dans [src/upgrades/catalogue.js](../../src/upgrades/catalogue.js), qui décrit chaque champ. Le magasin et le van lisent cette liste. Ce fichier n'importe rien.
-- Le reste du jeu demande ses réglages à `Equipment` ([src/upgrades/equipment.js](../../src/upgrades/equipment.js)), jamais aux outils directement : `equipment.tool(id)`, `equipment.bagSize(base)`.
-- Une tache tenace a un `level` (1 ou 2). Ne jamais exiger le niveau 3, et garder toujours un contrat sans tache tenace : le joueur doit pouvoir gagner de quoi avancer.
+- Prix, textes, niveaux et effets se règlent dans `UPGRADES` ([src/upgrades/catalogue.js](../../src/upgrades/catalogue.js)). Le magasin et le van lisent cette liste : un upgrade de plus = une entrée de plus, sans autre changement.
+- Un nouveau type d'effet (vitesse de marche, saut…) = une ligne dans `EFFECTS` ([src/upgrades/effects.js](../../src/upgrades/effects.js)), puis `equipment.stat(nom, base)` là où le jeu utilise cette valeur.
+- Le jeu ne nomme jamais un upgrade : il demande ses réglages à `Equipment` ([src/upgrades/equipment.js](../../src/upgrades/equipment.js)).
+- Une tache tenace a un `level`, comparé à l'effet `power` de son outil. Garder toujours un contrat sans tache tenace : le joueur doit pouvoir gagner de quoi avancer.

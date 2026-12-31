@@ -2,7 +2,7 @@
 import { floorOn, onWall } from '../places/placement.js';
 import { HALF_LENGTH, HALF_WIDTH, HOUSE, groundHeight } from '../world.js';
 
-export { tag } from '../places/placement.js';
+export { tag, tough } from '../places/placement.js';
 
 const FRONT = HOUSE.z - HOUSE.depth / 2;
 const SIDE = HOUSE.width / 2;

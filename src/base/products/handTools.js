@@ -6,7 +6,7 @@ const upright = (tool) => ({
   build(materials, random) {
     const { group, handle, fibers, root } = tool.build(materials, random);
     fibers.position.y = root;
-    handle.scale.y = 0.48;
+    handle.scale.y = 0.4;
     return group;
   },
   widen: 0.18,

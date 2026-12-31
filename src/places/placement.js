@@ -11,5 +11,8 @@ export const onWall = (type, facing, x, y, z, size, tag) =>
 export const floorOn = (groundHeight) => (type, x, z, size) =>
   ({ type, size, position: [x, groundHeight(x, z), z], floor: true });
 
-/** Mot d'un graffiti et couleur de sa peinture. Lettres possibles : `LETTERS` dans stainPainter.js. */
+/** Mot d'un graffiti et couleur de sa peinture. Lettres possibles : `LETTERS` dans stainTypes/graffiti.js. */
 export const tag = (text, ...paint) => ({ text, paint });
+
+/** Rend une tache tenace : son outil doit être amélioré à ce niveau (voir upgrades/toughStains.js). */
+export const tough = (level, stain) => ({ ...stain, level });

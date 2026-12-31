@@ -22,9 +22,11 @@ Chaque sujet (outils, détritus, taches, ville, boucle de jeu) a ses règles dan
 
 ## Skills du projet
 
+Une fois une tâche terminée, enchaîner sans attendre de demande : ouvrir la pull request avec `pull-request`, puis, si son risque est 🟢 Low ou 🟡 Medium, la fusionner avec `merge-pull-request`. Seules les 🔴 High attendent la relecture de Julien.
+
 - **`pull-request`** ([.claude/skills/pull-request/SKILL.md](.claude/skills/pull-request/SKILL.md))
   - **Quand l'utiliser** : dès qu'une tâche est terminée, avant de créer une pull request, et à chaque mise à jour d'une pull request ouverte.
   - **Pourquoi** : pour que chaque pull request permette de décider vite et sans surprise si elle peut aller sur `main`. Elle contient toujours un résumé, des captures avant/après si le changement est visible par le joueur, un niveau de risque (low, medium ou high), les points de sécurité à regarder et le temps de la boucle de rendu avant/après, comparé au budget de 120 FPS (8,33 ms).
 - **`merge-pull-request`** ([.claude/skills/merge-pull-request/SKILL.md](.claude/skills/merge-pull-request/SKILL.md))
-  - **Quand l'utiliser** : quand Julien demande de fusionner une pull request, et seulement dans ce cas.
+  - **Quand l'utiliser** : dès qu'une pull request de risque Low ou Medium est créée, ou quand Julien demande une fusion. Une pull request High n'est fusionnée que s'il le demande.
   - **Pourquoi** : pour que chaque fusion rende la suivante plus facile. Le skill règle les conflits, découpe les fichiers qui en provoquent à répétition (un modèle ou une fonctionnalité de plus = un fichier de plus), améliore le code touché, vérifie le jeu, puis fusionne.
