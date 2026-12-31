@@ -108,3 +108,14 @@ test('le tableau prévient quand des taches demandent un meilleur outil', () => 
   progress.buyUpgrade(washer.id, 0);
   assert.equal(createOffers(progress, [contract])[0].warning, '');
 });
+
+test('le tableau montre les demandes du client et son nouveau message quand on revient', () => {
+  const progress = new Progress(null);
+  const contract = { ...CONTRACTS[0], message: 'a', visits: [{ message: 'b', thanks: '' }], wishes: [{ text: 'demande', tip: 12 }] };
+  const [first] = createOffers(progress, [contract]);
+  assert.equal(first.message, 'a');
+  assert.ok(first.wishes.includes('demande') && first.wishes.includes('12'));
+  progress.completeContract(contract.id, 0);
+  assert.equal(createOffers(progress, [contract])[0].message, 'b');
+  assert.equal(createOffers(progress, [{ ...contract, wishes: undefined }])[0].wishes, '');
+});

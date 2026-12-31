@@ -2,6 +2,7 @@ import { BONUSES } from './bonuses.js';
 import { CONTRACTS, isUnlocked } from './index.js';
 import { taskPay } from './pay.js';
 import { TASKS } from './tasks/index.js';
+import { visitOf } from './visits.js';
 
 const sum = (amounts) => amounts.reduce((total, amount) => total + amount, 0);
 
@@ -52,16 +53,17 @@ export class Job {
 
   /**
    * Verse les primes et renvoie le bilan. `lines` : la paie, ligne par ligne { label, amount }.
-   * `unlocked` : les contrats qui viennent de s'ouvrir.
+   * `thanks` : le mot du client. `unlocked` : les contrats qui viennent de s'ouvrir.
    */
   finish() {
     const { contract, progress, seconds } = this;
     const bonuses = BONUSES.flatMap((bonus) => bonus(this));
     const lines = [...this.#workLines(), ...this.extras, ...bonuses];
     const locked = CONTRACTS.filter((other) => !isUnlocked(other, progress));
+    const { thanks } = visitOf(contract, progress.timesCompleted(contract.id));
     progress.completeContract(contract.id, sum(bonuses.map(({ amount }) => amount)));
     const result = {
-      contract, seconds, lines,
+      contract, thanks, seconds, lines,
       total: sum(lines.map(({ amount }) => amount)),
       unlocked: locked.filter((other) => isUnlocked(other, progress)),
     };

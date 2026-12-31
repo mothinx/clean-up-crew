@@ -1,3 +1,4 @@
+import { fewTrips, stainsFirst } from '../tips/rules.js';
 import { floor, onFront, onOuterWall, onSide, tag, tough } from './placement.js';
 import { completed } from './requirements.js';
 
@@ -9,6 +10,14 @@ export const hard = {
   client: 'Inès, comité des fêtes',
   message: 'La fête des voisins était très réussie. Trop réussie. Le maire passe à midi, et je préfère ne rien lui expliquer.',
   thanks: 'Le maire n’a rien vu. Vous venez de sauver la prochaine fête !',
+  visits: [{
+    message: 'On a refait une fête, pour fêter le nettoyage de la première. Oui, je sais.',
+    thanks: 'La prochaine sera un pique-nique. Très calme. Avec des serviettes en tissu.',
+  }],
+  wishes: [
+    { text: 'Effacer tous les graffitis avant les autres taches', tip: 60, granted: stainsFirst('graffiti') },
+    { text: 'Vider le sac 6 fois au plus', tip: 50, granted: fewTrips(6) },
+  ],
   bonus: 330,
   requires: [completed('moyen')],
   tasks: {

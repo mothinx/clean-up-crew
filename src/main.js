@@ -19,6 +19,7 @@ import { Worlds } from './places/worlds.js';
 import { Player } from './player.js';
 import { Progress } from './progress.js';
 import { REWARDS, rewardSounds } from './rewards.js';
+import { WishDisplay } from './tips/wishList.js';
 import { TOOLS } from './tools/index.js';
 import { Equipment } from './upgrades/equipment.js';
 import { createVolumeControl } from './volume.js';
@@ -62,6 +63,7 @@ const player = new Player(camera, city);
 const progress = measuring ? new Progress(null) : new Progress();
 const equipment = new Equipment(TOOLS, (id) => progress.upgradeLevel(id));
 const moneyDisplay = new MoneyDisplay(progress);
+const wishDisplay = new WishDisplay();
 const job = new Job(progress);
 job.onComplete(({ pay }) => moneyDisplay.showGain(pay));
 for (const { listen } of REWARDS) listen({ job, progress }, (sound) => sounds.playOnce(sound));
@@ -134,6 +136,7 @@ function tellSystems(action, ...values) {
 function goTo(next, contract) {
   tellSystems('leave');
   place = next;
+  wishDisplay.show(contract);
   tellSystems('enter', place);
   if (contract) {
     loadTasks(contract, place.systems);

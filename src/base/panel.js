@@ -9,7 +9,7 @@ export class Panel {
     this.root = document.createElement('div');
     this.root.id = 'base-panel';
     this.root.hidden = true;
-    this.parts = Object.fromEntries([['title', 'h2'], ['text', 'p'], ['detail', 'p'], ['warning', 'p'], ['action', 'p']].map(([name, tag]) => {
+    this.parts = Object.fromEntries([['title', 'h2'], ['text', 'p'], ['detail', 'p'], ['wishes', 'p'], ['warning', 'p'], ['action', 'p']].map(([name, tag]) => {
       const element = document.createElement(tag);
       element.className = name;
       this.root.append(element);
@@ -28,7 +28,7 @@ export class Panel {
     if (!visible) this.show(null);
   }
 
-  /** `card` : { title, text, detail, warning, action, blocked }, ou null. Appelé à chaque frame : n'écrit que ce qui change. */
+  /** `card` : { title, text, detail, wishes, warning, action, blocked }, ou null. Appelé à chaque frame : n'écrit que ce qui change. */
   show(card) {
     const key = card ? JSON.stringify(card) : '';
     if (key === this.#shown) return;

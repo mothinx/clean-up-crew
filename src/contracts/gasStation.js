@@ -1,5 +1,6 @@
 import { floor, onWall } from '../places/gasStation/placement.js';
 import { tag, tough } from '../places/placement.js';
+import { fewTrips, stainsFirst } from '../tips/rules.js';
 import { completed } from './requirements.js';
 
 /** De l'huile autour des pompes, et des taches tenaces dans le lavage auto. */
@@ -11,6 +12,14 @@ export const gasStation = {
   client: 'Karim, gérant de la station',
   message: 'Le siège m’envoie un inspecteur demain, et même mon lavage auto est sale. Avouez que c’est un comble.',
   thanks: 'L’inspecteur a demandé si la station était neuve. Elle a trente ans ! Votre prochain café est pour moi.',
+  visits: [{
+    message: 'L’inspecteur revient, il a adoré. Entre-temps, un camion a perdu son huile, et moi mon calme.',
+    thanks: 'Il a pris des photos pour les autres stations. Vous êtes un modèle national, félicitations !',
+  }],
+  wishes: [
+    { text: 'Nettoyer toutes les flaques d’huile avant les autres taches', tip: 40, granted: stainsFirst('oil') },
+    { text: 'Vider le sac 6 fois au plus', tip: 30, granted: fewTrips(6) },
+  ],
   bonus: 160,
   requires: [completed('moyen')],
   tasks: {

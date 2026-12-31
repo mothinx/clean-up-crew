@@ -1,3 +1,4 @@
+import { stainsFirst, taskFirst } from '../tips/rules.js';
 import { floor, onFront, onOuterWall, onSide, tag, tough } from './placement.js';
 import { completed } from './requirements.js';
 
@@ -9,6 +10,14 @@ export const medium = {
   client: 'M. Diallo, gardien',
   message: 'Ils ont encore tagué les murs, et la pluie a fait le reste. J’ai fait trois rues avant celle-ci, je vous la laisse.',
   thanks: 'Impeccable. Je dirai aux tagueurs que vous repassez demain.',
+  visits: [{
+    message: 'Ils ont retagué. L’orthographe ne s’améliore pas. Vous connaissez le chemin.',
+    thanks: 'Un mur sans faute, enfin. Je vais le regarder un moment avant de rentrer.',
+  }],
+  wishes: [
+    { text: 'Effacer tous les graffitis avant les autres taches', tip: 30, granted: stainsFirst('graffiti') },
+    { text: 'Jeter tous les détritus avant de nettoyer une tache', tip: 25, granted: taskFirst('litter') },
+  ],
   bonus: 120,
   requires: [completed('facile')],
   tasks: {

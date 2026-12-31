@@ -68,11 +68,12 @@ export class ContractDoor {
 
 function describeOffer(offer) {
   if (!offer) return null;
-  const { title, client, message, work, warning, open, condition } = offer;
+  const { title, client, message, work, wishes, warning, open, condition } = offer;
   return {
     title: `${title} (${client})`,
     text: quote(message),
     detail: work,
+    wishes,
     warning,
     action: open ? 'E : accepter ce contrat' : condition,
     blocked: !open,
