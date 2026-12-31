@@ -9,6 +9,8 @@ const BOTTOM = 0.3;
 export const FLOOR = 0.62;
 /** Z de la cloison de rangement, face à la porte latérale. */
 export const PARTITION = 0.34;
+/** Paroi derrière la cabine, à cette distance de l'avant. */
+const CAB_WALL = { at: 2.62, thickness: 0.03 };
 const CORNER = 7; // Segments de l'arrondi entre le flanc et le toit
 const ROOF = 10;
 
@@ -96,6 +98,8 @@ const box = (...size) => new THREE.BoxGeometry(...size);
 const soft = (width, height, depth, radius = 0.02) => new RoundedBoxGeometry(width, height, depth, 3, radius);
 /** Position X d'un point à la distance `d` de l'avant. */
 const along = (d) => d - LENGTH / 2;
+/** Côté cabine, X où commence la place libre pour le matériel. */
+export const GEAR_START = along(CAB_WALL.at + CAB_WALL.thickness / 2);
 
 function addWheel(kit, d, sign) {
   const place = { at: [along(d), WHEELS.radius, sign * 0.86], turn: [(sign * Math.PI) / 2, 0, 0] };
@@ -116,7 +120,7 @@ function addWheel(kit, d, sign) {
 }
 
 function addInterior(kit) {
-  const start = 2.62;
+  const start = CAB_WALL.at;
   const end = LENGTH - 0.08;
   const [length, middle] = [end - start, along((start + end) / 2)];
   kit.add('matte', box(length, 0.05, 1.86), { at: [middle, FLOOR - 0.025, 0], color: 0x3a3f42 });
@@ -125,7 +129,7 @@ function addInterior(kit) {
   kit.add('paint', box(length, 1.62, 0.02), { at: [middle, FLOOR + 0.81, PARTITION], color: 0xdfe2df });
   for (let d = 2.9; d < end; d += 0.72) kit.add('paint', box(0.02, 1.62, 0.012), { at: [along(d), FLOOR + 0.81, PARTITION - 0.012], color: 0xb4b9b8 });
   kit.add('paint', box(length, 0.02, 1.7), { at: [middle, 2.26, 0], color: 0xd6d9d9 });
-  kit.add('paint', box(0.03, 1.64, 1.8), { at: [along(start), FLOOR + 0.82, 0], color: GREY });
+  kit.add('paint', box(CAB_WALL.thickness, 1.64, 1.8), { at: [along(start), FLOOR + 0.82, 0], color: GREY });
   kit.add('paint', box(0.03, 1.64, 1.8), { at: [along(end), FLOOR + 0.82, 0], color: GREY });
   // Rails de fixation.
   for (const y of [1.12, 1.98]) kit.add('metal', box(length - 0.1, 0.045, 0.02), { at: [middle, y, PARTITION - 0.02], color: 0xa3a9ac });

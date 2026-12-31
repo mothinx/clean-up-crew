@@ -3,11 +3,11 @@ import { UPGRADES } from '../upgrades/catalogue.js';
 import { levelOf } from '../upgrades/equipment.js';
 import { label, printed } from './kit.js';
 import { VAN_LABEL, VanLabels } from './signs.js';
-import { FLOOR, PARTITION } from './van.js';
+import { FLOOR, GEAR_START, PARTITION } from './van.js';
 
 // Rangement du van, vu par la porte latérale : une place par upgrade, avec le modèle possédé.
-const MIDDLE = 0.6; // Milieu de la porte, dans le repère du van
-const SPAN = 2;
+const END = 1.6; // Bout du rangement côté arrière, dans le repère du van
+const SPAN = END - GEAR_START; // La paroi de la cabine cacherait ce qui dépasse.
 
 export class VanGear {
   /** `van` : le groupe du van, dans lequel le matériel est rangé. */
@@ -19,7 +19,7 @@ export class VanGear {
     const scale = Math.min(0.76, step * 1.52);
     this.slots = UPGRADES.map((upgrade, i) => {
       // De gauche à droite pour le joueur, qui regarde vers +Z.
-      const x = MIDDLE + SPAN / 2 - (i + 0.5) * step;
+      const x = END - (i + 0.5) * step;
       const width = Math.min(0.48, step - 0.02);
       const tag = new THREE.Mesh(label(width, width * 0.21, { x: 0, y: i * VAN_LABEL.height, width: 512, height: 104 }, this.labels.image), material);
       tag.position.set(x, 1.9, PARTITION - 0.04);
