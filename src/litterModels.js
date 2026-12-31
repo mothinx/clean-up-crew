@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRandom } from './random.js';
+import { ZONE_SIZE } from './wasteZones.js';
 
 // Détritus et zones de déchets partagent une seule image de 4 × 4 cases, donc un seul matériau :
 // tout s'affiche en quelques draw calls.
@@ -439,7 +440,6 @@ export const LITTER_MODELS = {
 
 const place = (geometry, x, y, z) => geometry.translate(x, y, z);
 
-export const ZONE_SIZE = { width: 3.5, depth: 1.8 };
 export const BIN_OFFSETS = [-0.95, 0, 0.95];
 export const HINGE = { y: 1.06, z: 0.24 };
 const GREEN = 0x4f8a62;

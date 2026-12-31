@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BIN_OFFSETS, HINGE, LITTER_MODELS, ZONE_SIZE, createContactShadowMaterial, createLid, createZone, createZoneHitbox } from './litterModels.js';
+import { BIN_OFFSETS, HINGE, LITTER_MODELS, createContactShadowMaterial, createLid, createZone, createZoneHitbox } from './litterModels.js';
 import { findTarget } from './litterRules.js';
-import { HALF_LENGTH, groundHeight } from './world.js';
+import { ZONES, ZONE_SIZE } from './wasteZones.js';
+import { groundHeight } from './world.js';
 
 export const BAG_SIZE = 5;
 const REACH = 3.2;
@@ -28,13 +29,6 @@ export const LITTER = [
   ['chips', 3.4, 5.6], ['can', 7.6, -2.2], ['paper', 6.4, -9.2],
   ['bottle', 1.2, -17.4], ['cup', 13.2, 3.1], ['glass', 12.6, 17.6],
   ['pizza', 17.2, -5.6], ['bag', 20.6, 8.8], ['bottle', 20.4, -1.8],
-];
-
-// Dos de la zone contre un mur. `angle` : direction vers laquelle elle s'ouvre (0 = +Z).
-export const ZONES = [
-  { x: -HALF_LENGTH, z: -8, angle: Math.PI / 2 },
-  { x: 9.5, z: 9.8, angle: -Math.PI / 2 },
-  { x: HALF_LENGTH, z: -8.5, angle: -Math.PI / 2 },
 ];
 
 const UP = new THREE.Vector3(0, 1, 0);

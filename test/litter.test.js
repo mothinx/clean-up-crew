@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { BAG_SIZE, LITTER, LITTER_TYPES, Litter } from '../src/litter.js';
 import { LITTER_MODELS } from '../src/litterModels.js';
 import { findTarget, isBlocked } from '../src/litterRules.js';
-import { HALF_LENGTH, HALF_WIDTH } from '../src/world.js';
+import { ZONES, inWasteZone } from '../src/wasteZones.js';
+import { HALF_LENGTH, HALF_WIDTH, HOUSE } from '../src/world.js';
 
 const wall = { minX: 1, maxX: 2, minZ: -1, maxZ: 1 };
 
@@ -83,4 +84,13 @@ test('les ombres sont recalculées une fois le détritus rangé dans le sac', ()
   assert.equal(litter.update(0.1), false);
   assert.equal(litter.update(0.5), true);
   assert.equal(litter.update(0.1), false);
+});
+
+test('les zones de déchets sont adossées à un mur et leur dalle est repérée', () => {
+  for (const { x, z, angle } of ZONES) {
+    assert.ok(Math.abs(x) === HALF_LENGTH || x === 14 - HOUSE.width / 2, `zone à x = ${x}`);
+    assert.equal(inWasteZone(x + Math.sin(angle), z + Math.cos(angle)), true);
+    assert.equal(inWasteZone(x + Math.sin(angle) * 2.5, z), false);
+    assert.equal(inWasteZone(x + Math.sin(angle), z + 2.5), false);
+  }
 });
