@@ -26,6 +26,11 @@ export function createWorld(scene, anisotropy) {
   const street = createStreet(scene, STREET_LAYOUT, anisotropy);
   createDaylight(scene);
 
-  // `meshes` : les surfaces que les outils peuvent viser.
-  return { meshes: [houses.target, ...street.meshes], colliders: [...houses.colliders, ...street.colliders] };
+  // `meshes` : les surfaces que les outils peuvent viser. `materials` : à partager avec les autres lieux.
+  return {
+    meshes: [houses.target, ...street.meshes],
+    start: { x: -21, z: 0, yaw: -Math.PI / 2 },
+    colliders: [...houses.colliders, ...street.colliders],
+    materials: { houses: houses.materials, street: street.materials },
+  };
 }

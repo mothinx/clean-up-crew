@@ -2,30 +2,27 @@ import * as THREE from 'three';
 import { StainMask } from './stainMask.js';
 import { createStainMaterial } from './stainMaterial.js';
 import { MASK_SIZE as SIZE, paintStain } from './stainPainter.js';
+import { STAIN_TYPES } from './stainTypes/index.js';
 
 // Sous ce seuil, le reste disparaît tout seul : pas de chasse au dernier pixel.
 const CLEAN_THRESHOLD = 0.12;
 
-/** `tool` : l'outil le plus efficace. Les autres marchent aussi, mais lentement. Leur paie est dans balance.js. */
-export const STAIN_TYPES = {
-  moss: { name: 'Mousse', tool: 'washer' },
-  graffiti: { name: 'Graffiti', tool: 'washer' },
-  dust: { name: 'Poussière et feuilles', tool: 'broom' },
-  mud: { name: 'Boue', tool: 'mop' },
-};
+export { STAIN_TYPES };
 
 class Stain {
   #local = new THREE.Vector3();
 
   constructor(definition, index) {
-    const { type, size, position, angle = 0, floor: isFloor, tag: tagStyle } = definition;
+    const { type, size, position, angle = 0, floor: isFloor, tag: tagStyle, level = 0 } = definition;
     this.definition = definition;
     this.type = STAIN_TYPES[type];
+    this.level = level;
+    this.name = level ? this.type.toughName : this.type.name;
     this.size = size;
     this.clean = false;
     const painting = paintStain(type, index + 1, tagStyle);
     this.mask = new StainMask(painting.mask, SIZE);
-    const { material, maskTexture } = createStainMaterial(painting, SIZE, this.type.tool !== 'broom');
+    const { material, maskTexture } = createStainMaterial(painting, SIZE, { wet: this.type.tool !== 'broom', level });
     this.texture = maskTexture;
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size).translate(0, 0, 0.012), material);
     this.mesh.position.fromArray(position);

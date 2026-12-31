@@ -6,13 +6,14 @@ import { medium } from './medium.js';
 import { retiree } from './retiree.js';
 
 /**
- * Contrats, dans l'ordre où le joueur les voit. Aucun affichage ici : l'écran qui les propose est à part (menu.js).
+ * Contrats, dans l'ordre où le joueur les voit. Aucun affichage ici : le tableau du van les propose (base/contractDoor.js).
  * id : écrit dans la sauvegarde du joueur, à ne jamais changer. bonus : prime de fin, en euros.
  * message : ce que le client demande. thanks : ce qu'il dit avec la paie.
  * visits (facultatif) : ce qu'il dit les fois suivantes, voir visits.js.
  * wishes (facultatif) : ses petites demandes, payées en pourboires, voir ../tips/index.js.
  * requires : conditions pour l'ouvrir, voir requirements.js. Vide : ouvert dès le début.
  * tasks : le travail demandé, { sorte: éléments }. Sortes possibles : tasks/index.js. Une seule peut suffire.
+ * hidingSpots, au besoin : [x, z], cachettes possibles de l'objet rare (../finds/), hors des obstacles.
  */
 export const CONTRACTS = [
   easy,

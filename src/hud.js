@@ -1,5 +1,6 @@
-import { BAG_SIZE, LITTER_TYPES } from './litter.js';
+import { LITTER_TYPES } from './litter.js';
 import { TOOLS } from './tools/index.js';
+import { obstacleText } from './upgrades/toughStains.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -40,13 +41,18 @@ export class Hud {
     $('bar-fill').style.width = `${(1 - left / total) * 100}%`;
   }
 
-  setHint(stain, tool) {
+  /** `blocked` : ce qui empêche de nettoyer la tache visée (upgrades/toughStains.js), ou null. */
+  setHint(stain, tool, blocked) {
     const hint = $('hint');
     if (!stain) return setText(hint, '');
+    if (blocked) {
+      hint.className = 'blocked';
+      return setText(hint, obstacleText(stain, blocked));
+    }
     const best = TOOLS.findIndex(({ id }) => id === stain.type.tool);
-    const good = TOOLS[best] === tool;
+    const good = stain.type.tool === tool.id;
     hint.className = good ? 'good' : 'slow';
-    setText(hint, good ? stain.type.name : `${stain.type.name} : plus rapide avec ${best + 1} (${TOOLS[best].short})`);
+    setText(hint, good ? stain.name : `${stain.name} : plus rapide avec ${best + 1} (${TOOLS[best].short})`);
   }
 
   /** Pourcentage nettoyé de la tache visée. Sans tache, le dernier chiffre reste affiché le temps du fondu. */
@@ -67,13 +73,13 @@ export class Hud {
   }
 
   /** Compteur de détritus, contenu du sac et flèche vers ce qui reste à faire. */
-  setLitter({ left, total, bag }, target) {
+  setLitter({ left, total, bag, bagSize }, target) {
     $('litter').hidden = total === 0;
     if (total === 0) return;
     setText($('litter-remaining'), `${left} / ${total}`);
     $('litter-fill').style.width = `${(1 - left / total) * 100}%`;
-    setText($('litter-bag'), `Sac : ${bag.length} / ${BAG_SIZE}`);
-    $('litter-bag').classList.toggle('full', bag.length === BAG_SIZE);
+    setText($('litter-bag'), `Sac : ${bag.length} / ${bagSize}`);
+    $('litter-bag').classList.toggle('full', bag.length >= bagSize);
     $('litter-finder').hidden = !target;
     if (!target) return;
     $('litter-arrow').style.transform = `rotate(${target.angle}rad)`;
@@ -86,6 +92,7 @@ export class Hud {
       pick: () => `E : ramasser (${LITTER_TYPES[target.item.type]})`,
       full: () => 'Sac plein : videz-le dans une zone de déchets',
       throw: () => `E : jeter ${carried} détritus`,
+      find: () => 'E : ramasser cet objet rare',
       empty: () => 'Sac vide : ramassez des détritus avec E',
     };
     setText($('action'), target ? messages[target.action]() : '');

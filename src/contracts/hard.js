@@ -1,5 +1,5 @@
 import { fewTrips, stainsFirst } from '../tips/rules.js';
-import { floor, onFront, onOuterWall, onSide, tag } from './placement.js';
+import { floor, onFront, onOuterWall, onSide, tag, tough } from './placement.js';
 import { completed } from './requirements.js';
 
 /** Un lendemain de fête : des murs couverts de graffitis et des détritus jusque derrière les maisons. */
@@ -18,7 +18,7 @@ export const hard = {
     { text: 'Effacer tous les graffitis avant les autres taches', tip: 60, granted: stainsFirst('graffiti') },
     { text: 'Vider le sac 6 fois au plus', tip: 50, granted: fewTrips(6) },
   ],
-  bonus: 340,
+  bonus: 330,
   requires: [completed('moyen')],
   tasks: {
     stains: [
@@ -26,26 +26,26 @@ export const hard = {
       onFront('graffiti', 'north', 1.32, 1.35, 1.6, tag('CHAOS', 38, 128, 190)),
       onFront('graffiti', 'south', -15.32, 1.4, 1.6, tag('NON', 128, 84, 190)),
       onFront('graffiti', 'south', -1.32, 1.4, 1.6, tag('PLOUC', 226, 150, 36)),
-      onSide('graffiti', -14, 'east', 1.5, -11.4, 2.6, tag('HOURRA', 70, 160, 90)),
+      tough(2, onSide('graffiti', -14, 'east', 1.5, -11.4, 2.6, tag('HOURRA', 70, 160, 90))),
       onSide('graffiti', 14, 'east', 1.5, 11.4, 2.6, tag('ENCORE', 206, 52, 120)),
-      onOuterWall('graffiti', 'west', 1, 1.5, 2.8, tag('BAZAR', 38, 128, 190)),
+      tough(2, onOuterWall('graffiti', 'west', 1, 1.5, 2.8, tag('BAZAR', 38, 128, 190))),
       onOuterWall('graffiti', 'south', 5, 1.5, 2.8, tag('OUPS', 226, 150, 36)),
-      onSide('moss', -14, 'west', 1.4, 11.2, 2.4),
-      onSide('moss', 0, 'west', 1.4, 11.2, 2.4),
-      onSide('moss', 0, 'east', 1.4, -11.2, 2.4),
+      onSide('droppings', -14, 'west', 1.4, 11.2, 2.4),
+      onSide('poster', 0, 'west', 1.4, 11.2, 2.4),
+      tough(2, onSide('moss', 0, 'east', 1.4, -11.2, 2.4)),
       onSide('moss', 14, 'east', 1.4, -11.4, 2.4),
       onOuterWall('moss', 'north', 9, 1.4, 2.6),
       onOuterWall('moss', 'east', 1, 1.4, 2.6),
       floor('dust', -18, 1.8, 2.6),
-      floor('dust', -5, -2, 2.6),
-      floor('dust', 5, 2, 2.6),
-      floor('dust', 17.5, -1.8, 2.6),
-      floor('dust', -7, 16.4, 2.4),
-      floor('dust', 1.6, -5.2, 2.1),
+      floor('shards', -5, -2, 2.6),
+      floor('shards', 5, 2, 2.6),
+      tough(1, floor('dust', 17.5, -1.8, 2.6)),
+      tough(1, floor('dust', -7, 16.4, 2.4)),
+      floor('gum', 1.6, -5.2, 2.1),
       floor('dust', 16.4, 5.2, 2.1),
-      floor('mud', -12, -1.4, 2.8),
-      floor('mud', -1, 1.8, 2.8),
-      floor('mud', 11, 1.2, 2.8),
+      tough(2, floor('mud', -12, -1.4, 2.8)),
+      tough(2, floor('mud', -1, 1.8, 2.8)),
+      floor('oil', 11, 1.2, 2.8),
       floor('mud', -16.5, -5.2, 2.1),
       floor('mud', -5.6, 5.2, 2.1),
       floor('dust', 10.4, -5.2, 2.1),
@@ -62,4 +62,5 @@ export const hard = {
       ['chips', -13.8, -17.2],
     ],
   },
+  hidingSpots: [[-0.5, -17.4], [7, 11.8], [23.2, 18.2], [-22.2, 12], [-7, -11.8], [15, -17.4]],
 };

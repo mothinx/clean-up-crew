@@ -29,6 +29,7 @@ export class Job {
 
   reset() {
     this.seconds = 0;
+    this.extras = []; // Gains en plus du travail demandé : { label, amount }.
     this.log = []; // Travail fait, dans l'ordre : { task, elements, pay }.
   }
 
@@ -44,6 +45,12 @@ export class Job {
     for (const listener of this.#completeListeners) listener(entry);
   }
 
+  /** Paie un gain qui ne fait pas partie du travail demandé. `label` : sa ligne dans le bilan. */
+  earnExtra(label, amount) {
+    this.extras.push({ label, amount });
+    this.progress.earn(amount);
+  }
+
   /**
    * Verse les primes et renvoie le bilan. `lines` : la paie, ligne par ligne { label, amount }.
    * `thanks` : le mot du client. `unlocked` : les contrats qui viennent de s'ouvrir.
@@ -51,7 +58,7 @@ export class Job {
   finish() {
     const { contract, progress, seconds } = this;
     const bonuses = BONUSES.flatMap((bonus) => bonus(this));
-    const lines = [...this.#workLines(), ...bonuses];
+    const lines = [...this.#workLines(), ...this.extras, ...bonuses];
     const locked = CONTRACTS.filter((other) => !isUnlocked(other, progress));
     const { thanks } = visitOf(contract, progress.timesCompleted(contract.id));
     progress.completeContract(contract.id, sum(bonuses.map(({ amount }) => amount)));

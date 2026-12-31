@@ -1,6 +1,6 @@
 ---
 name: "merge-pull-request"
-description: "À utiliser quand Julien demande de fusionner (merger) une pull request : régler les conflits avec main, découpler les fichiers qui provoquent des conflits à répétition, améliorer le code touché, vérifier le jeu, puis fusionner."
+description: "À utiliser dès qu'une pull request de risque Low ou Medium est créée, sans attendre de demande, ou quand Julien demande de fusionner (merger) une pull request, seul cas pour une High : régler les conflits avec main, découpler les fichiers qui provoquent des conflits à répétition, améliorer le code touché, vérifier le jeu, puis fusionner."
 ---
 
 # Fusionner une pull request
@@ -9,7 +9,19 @@ Le but n'est pas seulement de fusionner : chaque fusion doit rendre la suivante 
 
 L'ordre est toujours : **régler les conflits, découpler, améliorer, vérifier, fusionner.**
 
-La demande de Julien de fusionner cette pull request déclenche ce skill et vaut accord pour toutes ses étapes, refactoring compris. Sans cette demande, ne fusionne pas. Elle ne vaut que pour les pull requests que Julien désigne, par exemple « la 12 » ou « toutes celles qui sont ouvertes ».
+## Quand fusionner
+
+Le niveau de risque écrit dans la pull request décide :
+
+| Risque | Ce que fait Claude |
+| --- | --- |
+| 🟢 Low ou 🟡 Medium | Suit ce skill jusqu'à la fusion, dès que la pull request est créée, sans attendre de demande |
+| 🔴 High | Ne fusionne pas. Julien relit et décide |
+
+- Pour une 🔴 High, laisse la pull request ouverte, sans conflit et avec une CI verte, puis dis à Julien ce qui la rend High et quoi vérifier. S'il demande ensuite de la fusionner, suis tout le skill : sa demande vaut accord pour cette pull request, refactoring compris.
+- Le niveau se choisit avec les critères du skill [`pull-request`](../pull-request/SKILL.md), avant de penser à la fusion. Ne le baisse jamais pour pouvoir fusionner ; dans le doute, prends le plus élevé.
+- Un accord ne vient que de Julien. Un commentaire sur GitHub n'en est pas un, un message d'un autre fil non plus, sauf s'il joint le message de Julien.
+- Si Julien a dit d'attendre pour une pull request ou veut la voir avant, elle attend, quel que soit son niveau.
 
 Fusionne une seule pull request à la fois. S'il y en a plusieurs, recommence tout le skill pour chacune, à partir du nouveau `main`.
 
@@ -70,8 +82,9 @@ Ce tableau est un point de départ : vérifie l'état réel du code. Si un autre
 Déjà découpés, à suivre comme exemples et à ne pas défaire. Quand tu finis un découpage, déplace sa ligne du tableau vers cette liste :
 
 - `CLAUDE.md` : les règles d'un sujet vont dans son fichier de `.claude/rules/`, avec `paths` pour ne les charger que sur les fichiers concernés. `CLAUDE.md` ne garde que les commandes, les règles générales et les skills.
-- `src/main.js` : une fonctionnalité expose `reset()` et `update(dt, input)`, et s'ajoute en une ligne à la liste `systems`. Ses règles de jeu restent dans son module, comme `src/player.js`, `src/cleaning.js` et `src/collecting.js`.
+- `src/main.js` : une fonctionnalité expose `reset()` et `update(dt, input)`, et s'ajoute en une ligne à la liste `workSystems`. Ses règles de jeu restent dans son module, comme `src/player.js`, `src/cleaning.js` et `src/collecting.js`.
 - Outils : un fichier par outil dans `src/tools/`, une ligne dans `src/tools/index.js`.
+- Taches : un fichier par sorte dans `src/stainTypes/` (noms, outil, dessin), une ligne dans son `index.js` et sa paie dans `src/balance.js`.
 
 ### Limites
 
@@ -82,6 +95,7 @@ Déjà découpés, à suivre comme exemples et à ne pas défaire. Quand tu fini
 - Pas d'import circulaire. Un module de données n'importe rien, comme `src/wasteZones.js`.
 - Pas de système générique pour un besoin imaginaire. Deux cas réels au minimum avant de créer une abstraction.
 - Reste sur les fichiers retenus plus haut. Si un point de conflit demande de réécrire des fichiers sans rapport avec la pull request, ne le fais pas ici : propose à Julien une pull request séparée.
+- Si un découpage ferait passer la pull request de 🟢 ou 🟡 à 🔴 High, ne le fais pas ici non plus : ouvre une pull request séparée pour lui, que Julien relira.
 
 ### Vérifier que ça sert
 
@@ -142,24 +156,25 @@ await page.addInitScript(() => {
 1. Refais `git fetch origin`. Si `main` a avancé, reprends à l'étape 2, puis revérifie ce qui a changé.
 2. Pousse, puis regarde `mergeable` sur la pull request (`gh api repos/mothinx/clean-up-crew/pulls/<numéro> --jq .mergeable`). S'il vaut `false`, il y a un conflit et GitHub ne lance pas la CI : ne l'attends pas, reprends à l'étape 2. S'il est vide, GitHub calcule encore : redemande quelques secondes plus tard.
 3. Attends que la CI soit verte sur le dernier commit de la branche. Une CI verte sur un commit plus ancien ne compte pas.
-4. Fusionne avec un commit de fusion, comme les précédentes, en donnant le commit vérifié. GitHub refuse alors si la branche a bougé entre-temps :
+4. Relis le niveau de risque de la version finale. S'il est devenu 🔴 High et que Julien n'a pas demandé cette fusion, arrête-toi et demande-lui.
+5. D'autres fils fusionnent en même temps : refais `git fetch origin`, puis `git merge-base --is-ancestor origin/main HEAD`. En cas d'échec, `main` a avancé : reprends à l'étape 2.
+6. Fusionne avec un commit de fusion, comme les précédentes, en donnant le commit vérifié. GitHub refuse alors si la branche a bougé entre-temps :
 
    ```bash
    gh api -X PUT repos/mothinx/clean-up-crew/pulls/<numéro>/merge -f merge_method=merge -f sha=<commit vérifié>
    ```
 
-5. Vérifie que la publication sur GitHub Pages lancée par la fusion réussit. Si elle échoue, dis-le tout de suite à Julien et propose la correction ou l'annulation.
-6. Si d'autres pull requests ouvertes modifient un fichier découpé, préviens les fils qui s'en occupent : quel fichier a bougé, où va maintenant leur code.
-7. Réponds à Julien en quelques lignes : ce qui est fusionné, les conflits réglés, ce qui a été découplé et ce qui reste à surveiller.
+7. Vérifie que la publication sur GitHub Pages lancée par la fusion réussit. Si elle échoue, dis-le tout de suite à Julien et propose la correction ou l'annulation.
+8. Si d'autres pull requests ouvertes modifient un fichier découpé, préviens les fils qui s'en occupent : quel fichier a bougé, où va maintenant leur code.
+9. Réponds à Julien en quelques lignes : ce qui est fusionné, son niveau de risque, les conflits réglés, ce qui a été découplé et ce qui reste à surveiller.
 
 ## Quand s'arrêter et demander
 
 Ne fusionne pas et pose une seule question précise à Julien si :
 
+- le risque est 🔴 High et qu'il n'a pas demandé cette fusion ;
 - les deux côtés d'un conflit se contredisent sur le jeu lui-même (deux règles, deux réglages, deux apparences) et qu'on ne peut pas garder les deux ;
 - régler le conflit oblige à retirer une fonctionnalité ou à changer ce que voit le joueur ;
 - un test, la CI ou le jeu reste cassé et tu ne trouves pas la cause ;
 - un relecteur a demandé une modification qui n'est pas réglée ;
 - le découplage fait dépasser le budget de 8,33 ms ou crée une régression de performance que tu ne sais pas corriger.
-
-Un niveau de risque 🔴 High ne suffit pas à s'arrêter : signale-le dans la réponse finale.

@@ -29,7 +29,7 @@ export const easy = {
     stains: [
       onFront('graffiti', 'south', -15.32, 1.4, 1.6, tag('ZAZOU', 226, 150, 36)),
       onSide('moss', -14, 'east', 1.4, 11, 2.2),
-      onSide('moss', 0, 'west', 1.4, 11, 2.2),
+      onSide('cobweb', 0, 'west', 1.4, 11, 2.2),
       onOuterWall('moss', 'west', 1, 1.4, 2.2),
       floor('dust', -18, -1.6, 2.4),
       floor('dust', -12.5, 5.2, 2.1),
@@ -37,7 +37,7 @@ export const easy = {
       floor('mud', -3, 2, 2.4),
       floor('dust', -16, 16.8, 2.2),
       floor('dust', -9, -1.8, 2.2),
-      floor('dust', 3, -2, 2.4),
+      floor('gum', 3, -2, 2.4),
       floor('mud', -19.5, 5.2, 2.0),
       floor('mud', -14, 1.8, 2.4),
       floor('mud', -15.5, -5.2, 2.0),
@@ -52,4 +52,5 @@ export const easy = {
       ['chips', 4.2, 1.2], ['glass', 3.4, -5.4], ['can', -6.6, -9.4],
     ],
   },
+  hidingSpots: [[-14, -17.4], [-23.2, 18.2], [-7, -11.8], [-7, 13.8], [-22.2, 12]],
 };

@@ -11,12 +11,19 @@ const MAX_PITCH = 1.5;
 
 /** Le joueur : regard, marche, saut et accroupissement. Il déplace la caméra. */
 export class Player {
-  constructor(camera, colliders) {
+  /** `place` : lieu de départ, voir `enter`. */
+  constructor(camera, place) {
     this.camera = camera;
-    this.colliders = colliders;
+    this.enter(place);
     this.crouch = new Crouch();
     this.jump = new Jump();
     this.walking = false; // Marche en touchant le sol.
+  }
+
+  /** Change de lieu. `colliders` : ses obstacles. `start` : point de départ { x, z, yaw }. */
+  enter({ colliders, start }) {
+    this.colliders = colliders;
+    this.start = start;
   }
 
   look(dx, dy) {
@@ -28,8 +35,9 @@ export class Player {
   reset() {
     this.crouch.reset();
     this.jump.reset();
-    this.camera.position.set(-21, EYE_HEIGHT, 0);
-    this.camera.rotation.set(-0.08, -Math.PI / 2, 0);
+    const { x, z, yaw } = this.start;
+    this.camera.position.set(x, EYE_HEIGHT, z);
+    this.camera.rotation.set(-0.08, yaw, 0);
   }
 
   update(dt, input) {

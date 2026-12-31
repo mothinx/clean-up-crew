@@ -1,25 +1,4 @@
-/* Liste des contrats et bilan de paie, affichés dans le panneau des menus. */
-.panel:has(#contracts) { width: min(1000px, 100%); }
-.panel:has(#contracts) #controls { grid-template-columns: repeat(2, auto 1fr); font-size: 14px; }
-#savings { margin: 0 0 16px; font-size: 18px; }
-#savings strong { color: #ffd34d; }
-
-#contracts {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px;
-  margin: 0; padding: 0; list-style: none; text-align: left;
-}
-#contracts > li {
-  display: flex; flex-direction: column; gap: 10px;
-  padding: 18px; border-radius: 10px; background: #203040;
-}
-#contracts h2 { margin: 0; font-size: 19px; line-height: 1.25; }
-#contracts .difficulty { color: #8df0cc; font-size: 14px; font-weight: 700; }
-#contracts .work { margin-top: auto; color: #c3d0da; font-size: 14px; }
-#contracts .pay { color: #ffd34d; font-size: 24px; font-weight: 700; }
-#contracts .locked > :not(button, .condition) { opacity: .55; }
-#contracts .condition { min-height: 2.8em; color: #c3d0da; font-size: 14px; }
-#contracts button { padding: 10px; font-size: 16px; }
-
+/* Bilan de paie, affiché dans le panneau des menus. */
 .panel blockquote { margin: 0; font-size: 15px; font-style: italic; }
 .panel cite { display: block; margin-top: 6px; color: #a9b8c4; font-size: 14px; font-style: normal; }
 
