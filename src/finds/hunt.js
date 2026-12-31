@@ -7,7 +7,7 @@ const REACH = 3.2;
 const FLIGHT_SECONDS = 0.6;
 const GLINT_EVERY = 2.6; // Secondes entre deux reflets.
 const GLINT_SECONDS = 0.7;
-const GLINT_SIZE = 0.035; // Par mètre de distance : il se voit aussi bien de loin.
+const GLINT_SIZE = 0.03; // Par mètre de distance : il se voit aussi bien de loin.
 
 /** Étoile à quatre branches, tournée vers +Z. */
 function createGlint() {
@@ -63,7 +63,7 @@ export class Hunt {
     this.mesh.position.set(x, groundHeight(z), z);
     this.mesh.rotation.set(0, Math.atan2(-x, -z), 0); // Tourné vers le milieu du quartier.
     this.mesh.scale.setScalar(1);
-    this.glint.position.set(x, groundHeight(z) + Math.max(0.15, size.y * 0.85), z);
+    this.glint.position.set(x, groundHeight(z) + size.y + 0.1, z);
     return { find, position: this.mesh.position.clone().setY(groundHeight(z) + size.y / 2), radius: Math.max(size.x, size.y, size.z) / 2 + 0.2 };
   }
 
