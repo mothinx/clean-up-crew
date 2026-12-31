@@ -14,9 +14,10 @@ function createHunt(progress = new Progress(null)) {
   const camera = new THREE.PerspectiveCamera();
   const found = [];
   const hunt = new Hunt({
-    scene: new THREE.Scene(), camera, world: { colliders: [] }, hud: { setAction() {} }, progress,
+    camera, hud: { setAction() {} }, progress,
     refreshShadows() {}, onFound: (find) => found.push(find), random: () => 0,
   });
+  hunt.enter({ scene: new THREE.Scene(), colliders: [], groundHeight: () => 0 });
   const lookAtFind = () => {
     const { position } = hunt.target;
     camera.position.set(position.x + 1, 1.65, position.z);
@@ -86,4 +87,16 @@ test('un objet rapporte son prix la première fois, puis presque rien, et figure
   assert.equal(lines.filter(({ label }) => label.includes(find.name)).length, 2);
   assert.equal(total, contract.bonus + find.reward + DUPLICATE_FIND_PAY);
   assert.equal(progress.money, total);
+});
+
+test('l’objet rare suit le joueur dans un autre lieu', () => {
+  const { hunt } = createHunt();
+  const scene = new THREE.Scene();
+  const colliders = [];
+  hunt.enter({ scene, colliders, groundHeight: () => 2 });
+  hunt.load({ hidingSpots: [[3, 4]] });
+  hunt.reset();
+  assert.equal(hunt.mesh.parent, scene);
+  assert.equal(hunt.colliders, colliders);
+  assert.deepEqual(hunt.mesh.position.toArray(), [3, 2, 4]);
 });

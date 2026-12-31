@@ -22,7 +22,7 @@ const DRAINS = [[-11.8, 0.9], [4, -1.9], [18.8, -1.7]];
 const TREES = [[-7, -11], [7, -13], [-7, 13], [7, 11], [21.5, -13], [-21.5, 12]];
 
 /** UV en mètres selon l'orientation de chaque face, `size` mètres par répétition. */
-function projectUV(geometry, sizeX, sizeY = sizeX, originZ = 0) {
+export function projectUV(geometry, sizeX, sizeY = sizeX, originZ = 0) {
   const { position, normal, uv } = geometry.attributes;
   for (let i = 0; i < position.count; i++) {
     const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i) - originZ];
@@ -46,10 +46,10 @@ function barkUV(geometry, around, along) {
   return geometry;
 }
 
-const boxAt = (width, height, depth, x, y, z) => new THREE.BoxGeometry(width, height, depth).translate(x, y, z);
+export const boxAt = (width, height, depth, x, y, z) => new THREE.BoxGeometry(width, height, depth).translate(x, y, z);
 
 /** Tube conique le long d'une courbe. `radius(t)` : rayon de la base (0) au bout (1). */
-function taperedTube(curve, segments, sides, radius) {
+export function taperedTube(curve, segments, sides, radius) {
   const geometry = new THREE.TubeGeometry(curve, segments, 1, sides);
   const { position, normal } = geometry.attributes;
   const center = new THREE.Vector3();
@@ -124,7 +124,8 @@ function addWalls(add, block, { halfLength, halfWidth }) {
   }
 }
 
-function addLamp(add, x, side, z) {
+/** Lampadaire tourné vers -Z si `side` est positif, vers +Z sinon. */
+export function addLamp(add, x, side, z) {
   // Tourné vers la route : l'axe Z local pointe vers la chaussée.
   const put = (material, geometry) => add(material, geometry.rotateY(side > 0 ? Math.PI : 0).translate(x, KERB_HEIGHT, z));
   const profile = [[0.15, 0], [0.15, 0.03], [0.1, 0.05], [0.095, 0.75], [0.07, 0.82], [0.062, 0.86], [0.045, 4.1]];
@@ -143,7 +144,7 @@ function addLamp(add, x, side, z) {
   put('lens', new THREE.CylinderGeometry(1, 0.8, 0.03, 16).scale(0.115, 1, 0.3).translate(0, 4.566, 1.02));
 }
 
-function addBin(add, x, z) {
+export function addBin(add, x, z) {
   const put = (material, geometry) => add(material, geometry.translate(x, KERB_HEIGHT, z));
   const lathe = (points, sides) => new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), sides);
   // Cuve intérieure, ouverte en haut, entourée de lattes et de deux cerclages.
@@ -159,7 +160,7 @@ function addBin(add, x, z) {
 
 const CROWN = [[0, 3.35, 0, 1.15], [0.72, 3.75, 0.3, 0.88], [-0.68, 3.65, -0.36, 0.88], [0.12, 4.45, -0.05, 0.85], [-0.2, 3.3, 0.75, 0.75], [0.3, 3.2, -0.8, 0.72]];
 
-function addTree(add, random, x, z) {
+export function addTree(add, random, x, z) {
   const turn = random() * Math.PI * 2;
   const scale = 0.9 + random() * 0.22;
   const place = (geometry) => geometry.rotateY(turn).translate(x, 0, z);
@@ -249,7 +250,7 @@ function roadMarks(halfLength) {
 }
 
 /** Ajoute à une matière les nuances à grande échelle, puis le code propre à la surface. */
-function withVariation(material, variation, extra = '', uniforms = {}) {
+export function withVariation(material, variation, extra = '', uniforms = {}) {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { variationMap: { value: variation } }, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -341,6 +342,11 @@ function createTufts({ halfLength, halfWidth, sidewalk, houses, house, trees = T
     }
   }
 
+  return createTuftMesh(spots, random);
+}
+
+/** `spots` : [x, z, taille] de chaque touffe, sur un sol à la hauteur `ground`. */
+export function createTuftMesh(spots, random, ground = KERB_HEIGHT / 2) {
   const cards = [0, Math.PI / 3, (2 * Math.PI) / 3].map((angle) => new THREE.PlaneGeometry(0.26, 0.17).translate(0, 0.08, 0).rotateY(angle));
   const geometry = mergeGeometries(cards);
   // Éclairées comme le sol, pour se fondre dans la pelouse.
@@ -354,7 +360,7 @@ function createTufts({ halfLength, halfWidth, sidewalk, houses, house, trees = T
   const mesh = new THREE.InstancedMesh(geometry, material, spots.length);
   const transform = new THREE.Object3D();
   spots.forEach(([x, z, size], index) => {
-    transform.position.set(x, KERB_HEIGHT / 2, z);
+    transform.position.set(x, ground, z);
     transform.rotation.y = random() * Math.PI;
     transform.scale.setScalar(size * (0.7 + random() * 0.6));
     transform.updateMatrix();
@@ -382,15 +388,16 @@ export function createStreet(scene, layout, anisotropy, materials = createMateri
   return { meshes, colliders, materials };
 }
 
-/** Ciel nuageux, qui éclaire aussi les reflets, et soleil voilé. */
-export function createDaylight(scene) {
-  const sky = createSkyTexture(HORIZON);
+/** Ciel nuageux, qui éclaire aussi les reflets, et soleil voilé. `city` : scène dont on réutilise l'image du ciel. */
+export function createDaylight(scene, city) {
+  const sky = city?.background ?? createSkyTexture(HORIZON);
   scene.background = sky;
   scene.environment = sky;
   scene.environmentIntensity = 0.55;
   scene.fog = new THREE.Fog(HORIZON, 30, 340);
   scene.add(new THREE.HemisphereLight(0xdfe6ec, 0x6d6a64, 1.15));
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.5);
+  sun.name = 'sun';
   sun.position.set(-14, 26, 12);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
