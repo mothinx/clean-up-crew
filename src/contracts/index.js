@@ -1,6 +1,7 @@
 import { bakery } from './bakery.js';
 import { easy } from './easy.js';
 import { filming } from './filming.js';
+import { gasStation } from './gasStation.js';
 import { hard } from './hard.js';
 import { medium } from './medium.js';
 import { park } from './park.js';
@@ -24,6 +25,7 @@ export const CONTRACTS = [
   medium,
   filming,
   park,
+  gasStation,
   hard,
 ];
 
