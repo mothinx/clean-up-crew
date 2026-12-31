@@ -1,3 +1,4 @@
+import { alley } from './alley.js';
 import { bakery } from './bakery.js';
 import { easy } from './easy.js';
 import { filming } from './filming.js';
@@ -23,6 +24,7 @@ export const CONTRACTS = [
   bakery,
   retiree,
   medium,
+  alley,
   filming,
   park,
   gasStation,

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Builder, box, place, polygons, reveal, wallPanel } from './geometry.js';
 import { createInteriors, createSurface } from './houseTextures.js';
 
 // Les taches sont posées à plat sur ces murs (voir stains.js). Au rez-de-chaussée, rien ne doit
@@ -31,100 +32,6 @@ const STONE = 0xf2ece0;
 const CEMENT = 0xc2c0b8;
 const ZINC = 0x7e8489;
 const DARK = 0x2c3034;
-
-/** Rassemble des pièces par matériau. Chaque sommet porte une couleur : teinte et ombre douce. */
-class Builder {
-  #parts = new Map();
-
-  add(material, geometry, matrix, color = 0xffffff, shade = null) {
-    const { position } = geometry.attributes;
-    const tint = new THREE.Color(color);
-    const colors = new Float32Array(position.count * 3);
-    for (let i = 0; i < position.count; i++) {
-      const light = shade ? shade(position.getY(i)) : 1;
-      colors.set([tint.r * light, tint.g * light, tint.b * light], i * 3);
-    }
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    if (!this.#parts.has(material)) this.#parts.set(material, []);
-    this.#parts.get(material).push(geometry.applyMatrix4(matrix));
-  }
-
-  has(material) {
-    return this.#parts.has(material);
-  }
-
-  merge(material) {
-    return mergeGeometries(this.#parts.get(material));
-  }
-}
-
-const place = (x, y, z, rx = 0, ry = 0, rz = 0) =>
-  new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z);
-
-// Boîte dont les UV sont en mètres.
-export function box(width, height, depth) {
-  const geometry = new THREE.BoxGeometry(width, height, depth);
-  const faces = [[depth, height], [depth, height], [width, depth], [width, depth], [width, height], [width, height]];
-  const { uv } = geometry.attributes;
-  for (let i = 0; i < uv.count; i++) {
-    const [u, v] = faces[Math.floor(i / 4)];
-    uv.setXY(i, uv.getX(i) * u, uv.getY(i) * v);
-  }
-  return geometry;
-}
-
-/** Faces planes, chacune donnée par ses sommets dans le sens inverse des aiguilles d'une montre et leurs UV. */
-function polygons(faces) {
-  const positions = [];
-  const uvs = [];
-  const index = [];
-  for (const points of faces) {
-    const first = positions.length / 3;
-    for (const [x, y, z, u, v] of points) {
-      positions.push(x, y, z);
-      uvs.push(u, v);
-    }
-    for (let i = 2; i < points.length; i++) index.push(first, first + i - 1, first + i);
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geometry.setIndex(index);
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-/** Mur plan percé d'ouvertures `{ x, y, width, height }` (x, y : centre). */
-function wallPanel(width, bottom, top, openings, levels = []) {
-  const inside = (value, min, max) => value > min && value < max;
-  const cuts = (values, min, max) =>
-    [...new Set([min, ...values.filter((value) => inside(value, min, max)), max])].sort((a, b) => a - b);
-  const xs = cuts(openings.flatMap((o) => [o.x - o.width / 2, o.x + o.width / 2]), -width / 2, width / 2);
-  const ys = cuts([...levels, ...openings.flatMap((o) => [o.y - o.height / 2, o.y + o.height / 2])], bottom, top);
-  const faces = [];
-  for (let i = 1; i < xs.length; i++) {
-    for (let j = 1; j < ys.length; j++) {
-      const [x0, x1, y0, y1] = [xs[i - 1], xs[i], ys[j - 1], ys[j]];
-      const open = openings.some((o) =>
-        Math.abs((x0 + x1) / 2 - o.x) < o.width / 2 && Math.abs((y0 + y1) / 2 - o.y) < o.height / 2);
-      if (!open) faces.push([[x0, y0, 0, x0, y0], [x1, y0, 0, x1, y0], [x1, y1, 0, x1, y1], [x0, y1, 0, x0, y1]]);
-    }
-  }
-  return polygons(faces);
-}
-
-/** Épaisseur du mur visible autour d'une ouverture. */
-function reveal(width, height) {
-  const x = width / 2;
-  const y = height / 2;
-  const d = RECESS;
-  return polygons([
-    [[-x, -y, 0, d, 0], [-x, -y, -d, 0, 0], [-x, y, -d, 0, height], [-x, y, 0, d, height]],
-    [[x, -y, -d, d, 0], [x, -y, 0, 0, 0], [x, y, 0, 0, height], [x, y, -d, d, height]],
-    [[-x, y, -d, 0, d], [x, y, -d, width, d], [x, y, 0, width, 0], [-x, y, 0, 0, 0]],
-    [[-x, -y, 0, 0, d], [x, -y, 0, width, d], [x, -y, -d, width, 0], [-x, -y, -d, 0, 0]],
-  ]);
-}
 
 function createMaterials(anisotropy) {
   const surface = (name, options) =>
@@ -224,7 +131,7 @@ export function createHouses(scene, anisotropy, { houses = HOUSES, materials = c
     function addWindow(face, { x: wx, y: wy }, withShutters) {
       const at = (px, py, pz, ...rotation) => place(wx + px, wy + py, pz, ...rotation);
       const { width: ww, height: wh } = WINDOW;
-      put(wall, reveal(ww, wh), at(0, 0, 0), new THREE.Color(tint).multiplyScalar(0.8), face);
+      put(wall, reveal(ww, wh, RECESS), at(0, 0, 0), new THREE.Color(tint).multiplyScalar(0.8), face);
 
       // Vitre : une des quatre pièces de la texture.
       const glass = new THREE.PlaneGeometry(ww, wh);
@@ -276,7 +183,7 @@ export function createHouses(scene, anisotropy, { houses = HOUSES, materials = c
       const { width: dw, height: dh } = DOOR;
       const { y: cy } = doorway;
       const bottom = cy - dh / 2;
-      put(wall, reveal(dw, dh), place(0, cy, 0), new THREE.Color(tint).multiplyScalar(0.75), face);
+      put(wall, reveal(dw, dh, RECESS), place(0, cy, 0), new THREE.Color(tint).multiplyScalar(0.75), face);
       put('paint', box(dw, dh, 0.04), place(0, cy, -RECESS), color, face);
       for (const s of [-1, 1]) put('paint', box(0.06, dh, 0.07), place(s * (dw / 2 - 0.03), cy, -RECESS + 0.04), WHITE, face);
       put('paint', box(dw, 0.06, 0.07), place(0, bottom + dh - 0.03, -RECESS + 0.04), WHITE, face);

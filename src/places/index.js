@@ -1,3 +1,4 @@
+import { alleyPlace } from './alley/index.js';
 import { gasStation } from './gasStation/index.js';
 import { neighbourhood } from './neighbourhood.js';
 import { park } from './park/index.js';
@@ -15,6 +16,7 @@ import { park } from './park/index.js';
  */
 export const PLACES = [
   neighbourhood,
+  alleyPlace,
   park,
   gasStation,
 ];
