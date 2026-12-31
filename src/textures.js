@@ -85,28 +85,10 @@ const PAINTERS = {
       ctx.stroke();
     }
   },
-  brick(ctx) {
-    tiles(ctx, 8, 24, [139, 98, 86], { joint: [128, 124, 118], gap: 4, offset: 0.5, variation: 34 });
-    grain(ctx, 22);
-  },
-  greyBrick(ctx) {
-    tiles(ctx, 8, 24, [134, 132, 130], { joint: [98, 97, 96], gap: 4, offset: 0.5, variation: 30 });
-    grain(ctx, 22);
-  },
-  plaster(ctx) {
-    ctx.fillStyle = '#b9b5aa';
-    ctx.fillRect(0, 0, SIZE, SIZE);
-    patches(ctx, 14, 120, 0.05);
-    grain(ctx, 24);
-  },
   concrete(ctx) {
     tiles(ctx, 1, 1, [140, 142, 143], { joint: [100, 102, 103], gap: 6, variation: 0 });
     patches(ctx, 14, 110, 0.07);
     grain(ctx, 20);
-  },
-  roof(ctx) {
-    tiles(ctx, 8, 8, [84, 82, 86], { joint: [48, 47, 50], gap: 5, offset: 0.5, variation: 26 });
-    grain(ctx, 18);
   },
   wood(ctx) {
     tiles(ctx, 4, 1, [104, 84, 66], { joint: [58, 46, 36], gap: 5, variation: 18 });

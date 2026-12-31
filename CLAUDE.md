@@ -16,6 +16,7 @@ Chaque fusion sur `main` republie le jeu sur GitHub Pages ([deploy.yml](.github/
 
 - Lire les touches avec `event.code` (position physique), jamais `event.key` : le jeu doit marcher en AZERTY et en QWERTY.
 - Les textures sont dessinées par le code ([src/textures.js](src/textures.js)), sans fichier image.
+- Les maisons (modèles, façades, toits) sont dans [src/houses.js](src/houses.js), leurs textures dans [src/houseTextures.js](src/houseTextures.js). Garder les murs plats là où il y a des taches.
 - Pour ajouter une tache, compléter la liste `STAINS` de [src/stains.js](src/stains.js).
 - `npx vite build --mode e2e` expose `window.__game` pour piloter le jeu depuis un test ; la version publiée ne l'a pas.
 
