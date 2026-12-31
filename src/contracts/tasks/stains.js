@@ -6,6 +6,7 @@ import { missingUpgrades, upgradeLabel } from '../../upgrades/toughStains.js';
 export const stains = {
   todo: (count) => `${count} taches`,
   done: (count) => `${count} taches nettoyées`,
+  sound: { url: new URL('../../sounds/stain.mp3', import.meta.url), level: 0.5 },
   pay: ({ type }) => STAIN_PAY[type],
   /** Sans ces upgrades, les taches tenaces du contrat ne partiront pas. */
   notice(elements, progress) {
