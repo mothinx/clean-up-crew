@@ -47,6 +47,7 @@ export const broom = {
   rate: 1100,
   slowRate: 170,
   particles: { grit: 45, dust: 20 },
+  sound: { url: new URL('../sounds/broom.mp3', import.meta.url), level: 0.7 },
   build,
   strokeSpeed: 8.5,
   // On tire vers soi, puis on relève la tête pour repartir.
