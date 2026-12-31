@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createDaylight, createStreet } from './street.js';
 import { createTexture } from './textures.js';
 
 // Plan du quartier, en mètres. La rue suit l'axe X, les maisons sont de chaque côté.
@@ -17,6 +18,11 @@ const HOUSES = [
   { x: 0, side: 1, height: 4, wall: 'brick' },
   { x: 14, side: 1, height: 4, wall: 'plaster' },
 ];
+
+/** Ce que la rue (street.js) doit savoir du plan. */
+export const STREET_LAYOUT = {
+  halfLength: HALF_LENGTH, halfWidth: HALF_WIDTH, road: ROAD, sidewalk: SIDEWALK, houses: HOUSES, house: HOUSE,
+};
 
 /** Hauteur du sol à une position donnée (route, trottoir ou herbe). */
 export function groundHeight(z) {
@@ -44,9 +50,6 @@ export function createWorld(scene, anisotropy) {
   };
   const plain = (color, options) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...options });
   const materials = {
-    asphalt: textured('asphalt', 3),
-    paving: textured('paving', 2.5),
-    grass: textured('grass', 2.5),
     brick: textured('brick', 2.2),
     greyBrick: textured('greyBrick', 2.2),
     plaster: textured('plaster', 3),
@@ -56,8 +59,6 @@ export function createWorld(scene, anisotropy) {
     trim: plain(0xd3d3cf),
     glass: plain(0x3c4a55, { roughness: 0.15, metalness: 0.3 }),
     metal: plain(0x4a4f54, { roughness: 0.5, metalness: 0.4 }),
-    paint: plain(0xc4c4bd),
-    leaves: plain(0x5f6b50, { flatShading: true }),
   };
 
   const parts = new Map(Object.keys(materials).map((name) => [name, []]));
@@ -70,26 +71,6 @@ export function createWorld(scene, anisotropy) {
   };
   const block = (x, z, width, depth) =>
     colliders.push({ minX: x - width / 2, maxX: x + width / 2, minZ: z - depth / 2, maxZ: z + depth / 2 });
-
-  // Sols
-  const length = HALF_LENGTH * 2;
-  add('asphalt', box(length, 0.2, ROAD * 2), 0, -0.1, 0);
-  for (const side of [-1, 1]) {
-    add('paving', box(length, 0.2, SIDEWALK - ROAD), 0, 0, (side * (ROAD + SIDEWALK)) / 2);
-    add('grass', box(length, 0.2, HALF_WIDTH - SIDEWALK), 0, -0.05, (side * (SIDEWALK + HALF_WIDTH)) / 2);
-  }
-  for (let x = -21; x <= 21; x += 4.2) add('paint', box(2, 0.02, 0.15), x, 0, 0);
-
-  // Mur d'enceinte
-  const wall = (x, z, width, depth) => {
-    add('concrete', box(width, 3, depth), x, 1.5, z);
-    add('trim', box(width + 0.1, 0.12, depth + 0.1), x, 3.06, z);
-    block(x, z, width, depth);
-  };
-  for (const side of [-1, 1]) {
-    wall(side * (HALF_LENGTH + 0.2), 0, 0.4, HALF_WIDTH * 2 + 0.8);
-    wall(0, side * (HALF_WIDTH + 0.2), length, 0.4);
-  }
 
   for (const house of HOUSES) addHouse(house);
 
@@ -132,28 +113,7 @@ export function createWorld(scene, anisotropy) {
     block(x, side * HOUSE.z, width, depth);
   }
 
-  // Mobilier urbain
-  for (const [x, side] of [[-7, -1], [7, 1], [21, -1], [-21, 1]]) {
-    const z = side * 4.5;
-    add('metal', new THREE.CylinderGeometry(0.06, 0.09, 4.6, 8), x, 2.4, z);
-    add('metal', box(0.1, 0.08, 1.2), x, 4.7, z - side * 0.5);
-    add('trim', box(0.24, 0.08, 0.5), x, 4.64, z - side * 0.95);
-    block(x, z, 0.2, 0.2);
-  }
-  for (const [x, z] of [[-9, 6.1], [5.2, -6.1], [19.3, 6.1]]) {
-    add('metal', new THREE.CylinderGeometry(0.32, 0.27, 0.95, 14), x, 0.55, z);
-    add('trim', new THREE.CylinderGeometry(0.35, 0.35, 0.08, 14), x, 1.05, z);
-    block(x, z, 0.6, 0.6);
-  }
-  for (const [x, z] of [[-7, -11], [7, -13], [-7, 13], [7, 11], [21.5, -13], [-21.5, 12]]) {
-    add('wood', new THREE.CylinderGeometry(0.14, 0.2, 2.4, 8), x, 1.2, z);
-    // Géométrie indexée, comme toutes les autres, pour pouvoir les fusionner.
-    add('leaves', new THREE.SphereGeometry(1.35, 7, 5), x, 3.2, z);
-    add('leaves', new THREE.SphereGeometry(0.95, 7, 5), x + 0.6, 4.1, z + 0.3);
-    block(x, z, 0.4, 0.4);
-  }
-
-  // Un seul maillage par matériau : toute la ville tient en une quinzaine de draw calls.
+  // Un seul maillage par matériau : toute la ville tient en une vingtaine de draw calls.
   const meshes = [];
   for (const [name, geometries] of parts) {
     const mesh = new THREE.Mesh(mergeGeometries(geometries), materials[name]);
@@ -163,17 +123,8 @@ export function createWorld(scene, anisotropy) {
     scene.add(mesh);
   }
 
-  // Ciel couvert et lumière douce
-  scene.background = new THREE.Color(0xa3a9ad);
-  scene.fog = new THREE.Fog(0xa3a9ad, 30, 340);
-  scene.add(new THREE.HemisphereLight(0xdfe6ec, 0x6d6a64, 2.2));
-  const sun = new THREE.DirectionalLight(0xfff3e2, 1.7);
-  sun.position.set(-14, 26, 12);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 28, bottom: -28, near: 1, far: 70 });
-  sun.shadow.normalBias = 0.05;
-  scene.add(sun);
+  const street = createStreet(scene, STREET_LAYOUT, anisotropy);
+  createDaylight(scene);
 
-  return { meshes, colliders };
+  return { meshes: [...meshes, ...street.meshes], colliders: [...colliders, ...street.colliders] };
 }
