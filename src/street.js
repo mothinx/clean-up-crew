@@ -18,6 +18,7 @@ const HORIZON = 0xa3a9ad;
 
 const LAMPS = [[-7, -1], [7, 1], [21, -1], [-21, 1]];
 const BINS = [[-9, 6.1], [5.2, -6.1], [19.3, 6.1]];
+const DRAINS = [[-11.8, 0.9], [4, -1.9], [18.8, -1.7]];
 const TREES = [[-7, -11], [7, -13], [-7, 13], [7, 11], [21.5, -13], [-21.5, 12]];
 
 /** UV en mètres selon l'orientation de chaque face, `size` mètres par répétition. */
@@ -63,7 +64,7 @@ function taperedTube(curve, segments, sides, radius) {
 
 const vector = (x, y, z) => new THREE.Vector3(x, y, z);
 
-function addGround(add, { halfLength, halfWidth, road, sidewalk }) {
+function addGround(add, { halfLength, halfWidth, road, sidewalk, drains = DRAINS }) {
   const length = halfLength * 2;
   const paving = sidewalk - road - KERB - EDGING;
   add('road', projectUV(boxAt(length, 0.2, (road - GUTTER) * 2, 0, -0.1, 0), 3));
@@ -88,12 +89,12 @@ function addGround(add, { halfLength, halfWidth, road, sidewalk }) {
   }
 
   // Plaques d'égout et grilles du caniveau.
-  for (const [x, z] of [[-11.8, 0.9], [4, -1.9], [18.8, -1.7]]) {
+  for (const [x, z] of drains) {
     const plate = new THREE.CircleGeometry(0.33, 28).rotateX(-Math.PI / 2).translate(x, 0.004, z);
     add('iron', scaleUV(plate, 0.5, 1));
   }
   for (const side of [-1, 1]) {
-    for (const x of [-15.5, -1, 13.5]) {
+    for (const x of [-15.5, -1, 13.5].filter((at) => Math.abs(at) < halfLength)) {
       const grate = new THREE.PlaneGeometry(0.56, GUTTER - 0.04).rotateX(-Math.PI / 2);
       const { uv } = grate.attributes;
       for (let i = 0; i < uv.count; i++) uv.setX(i, 0.5 + uv.getX(i) * 0.5);
@@ -118,8 +119,8 @@ function addWalls(add, block, { halfLength, halfWidth }) {
   for (const side of [-1, 1]) {
     wall(side * (halfLength + 0.2), 0, 0.4, halfWidth * 2 + 0.8);
     wall(0, side * (halfWidth + 0.2), halfLength * 2, 0.4);
-    for (let z = -17; z <= 15; z += 4) post(side * (halfLength + 0.1), z);
-    for (let x = -21; x <= 23; x += 4) post(x, side * (halfWidth + 0.1));
+    for (let z = 2 - halfWidth; z < halfWidth; z += 4) post(side * (halfLength + 0.1), z);
+    for (let x = 3 - halfLength; x < halfLength; x += 4) post(x, side * (halfWidth + 0.1));
   }
 }
 
@@ -195,7 +196,7 @@ function addTree(add, random, x, z) {
 /**
  * Formes de la rue, sans textures. `geometries` : une par matière. `colliders` : obstacles du joueur.
  * `targets` : ce que visent les outils. Le mobilier y est réduit à des cylindres, car le jeu
- * teste chaque triangle à chaque frame.
+ * teste chaque triangle à chaque frame. `layout` peut remplacer les lampadaires, poubelles, arbres et plaques du quartier.
  */
 export function buildStreet(layout) {
   const parts = new Map();
@@ -211,21 +212,22 @@ export function buildStreet(layout) {
   const target = (top, bottom, height, x, z) =>
     simple.push(new THREE.CylinderGeometry(top, bottom, height, 8).translate(x, height / 2, z));
 
+  const { lamps = LAMPS, bins = BINS, trees = TREES } = layout;
   addGround(add, layout);
   addWalls(add, block, layout);
-  for (const [x, side] of LAMPS) {
+  for (const [x, side] of lamps) {
     const z = side * (layout.road + 0.5);
     addLamp(add, x, side, z);
     block(x, z, 0.2, 0.2);
     target(0.06, 0.1, 4.6, x, z);
   }
-  for (const [x, z] of BINS) {
+  for (const [x, z] of bins) {
     addBin(add, x, z);
     block(x, z, 0.6, 0.6);
     target(0.3, 0.3, 1.02, x, z);
   }
   const random = createRandom(61);
-  for (const [x, z] of TREES) {
+  for (const [x, z] of trees) {
     addTree(add, random, x, z);
     block(x, z, 0.4, 0.4);
     target(0.08, 0.17, 3.6, x, z);
@@ -305,15 +307,16 @@ function createMaterials(layout, anisotropy) {
 }
 
 /** Touffes d'herbe au pied des murs, des arbres et le long du trottoir. Décor seul : ni ombre portée, ni collision. */
-function createTufts({ halfLength, halfWidth, sidewalk, houses, house }) {
+function createTufts({ halfLength, halfWidth, sidewalk, houses, house, trees = TREES, paved = [] }) {
   const random = createRandom(29);
   const spots = [];
   const spread = (value) => (random() - 0.5) * value;
   const inHouse = (x, z) => houses.some((h) =>
     Math.abs(x - h.x) < house.width / 2 + 0.05 && Math.abs(z - h.side * house.z) < house.depth / 2 + 0.05);
   const onPath = (x, z) => Math.abs(z) < house.z && houses.some((h) => Math.abs(x - h.x) < 1);
+  const onPaving = (x, z) => paved.some((p) => x > p.minX && x < p.maxX && z > p.minZ && z < p.maxZ);
   const add = (x, z, size) => {
-    if (Math.abs(z) > sidewalk + 0.08 && !inHouse(x, z) && !onPath(x, z) && !inWasteZone(x, z)) spots.push([x, z, size]);
+    if (Math.abs(z) > sidewalk + 0.08 && !onPaving(x, z) && !inHouse(x, z) && !onPath(x, z) && !inWasteZone(x, z)) spots.push([x, z, size]);
   };
   for (const side of [-1, 1]) {
     for (let n = 0; n < 420; n++) add(spread(halfLength * 2), side * (halfWidth - 0.05 - random() ** 2 * 0.5), 1.25);
@@ -330,7 +333,7 @@ function createTufts({ halfLength, halfWidth, sidewalk, houses, house }) {
       else add(h.x + along * (house.width / 2), h.side * house.z + flank * (house.depth / 2 + out), 1);
     }
   }
-  for (const [x, z] of TREES) {
+  for (const [x, z] of trees) {
     for (let n = 0; n < 26; n++) {
       const angle = random() * Math.PI * 2;
       const distance = 0.24 + random() * 0.3;
@@ -364,10 +367,10 @@ function createTufts({ halfLength, halfWidth, sidewalk, houses, house }) {
 /**
  * Ajoute la rue à la scène.
  * `meshes` : surfaces visées par les outils, pas toutes affichées (voir `buildStreet`).
+ * `materials` : matières d'une rue déjà créée, pour partager leurs textures.
  */
-export function createStreet(scene, layout, anisotropy) {
+export function createStreet(scene, layout, anisotropy, materials = createMaterials(layout, anisotropy)) {
   const { geometries, colliders, targets } = buildStreet(layout);
-  const materials = createMaterials(layout, anisotropy);
   for (const [name, geometry] of geometries) {
     const mesh = new THREE.Mesh(geometry, materials[name]);
     mesh.castShadow = mesh.receiveShadow = true;
@@ -376,7 +379,7 @@ export function createStreet(scene, layout, anisotropy) {
   }
   scene.add(createTufts(layout));
   const meshes = targets.map((geometry) => new THREE.Mesh(geometry));
-  return { meshes, colliders };
+  return { meshes, colliders, materials };
 }
 
 /** Ciel nuageux, qui éclaire aussi les reflets, et soleil voilé. */
