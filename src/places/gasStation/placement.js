@@ -24,6 +24,3 @@ export function onWall(type, wall, along, y, size, tag) {
 }
 
 export const floor = floorOn(groundHeight);
-
-/** Rend une tache tenace : son outil doit être amélioré à ce niveau. */
-export const tough = (level, stain) => ({ ...stain, level });

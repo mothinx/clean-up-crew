@@ -21,7 +21,7 @@ for (const place of PLACES) {
   const firstHit = (origin, direction) => new THREE.Raycaster(origin, direction, 0, 4).intersectObjects(meshes)[0];
   const blocked = (x, z, margin = 0.4) =>
     colliders.some((b) => x > b.minX - margin && x < b.maxX + margin && z > b.minZ - margin && z < b.maxZ + margin);
-  const stains = CONTRACTS.filter((contract) => placeOf(contract) === place).flatMap((contract) => contract.stains);
+  const stains = CONTRACTS.filter((contract) => placeOf(contract) === place).flatMap(({ tasks }) => tasks.stains ?? []);
 
   test(`lieu ${id} : le joueur démarre à l’intérieur, hors des obstacles, et ne peut pas en sortir`, () => {
     const { halfLength, halfWidth } = bounds;

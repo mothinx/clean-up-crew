@@ -228,6 +228,29 @@ const PAINTERS = {
     return 1.2;
   },
 
+  // Allées de parc : sable stabilisé et petits graviers clairs.
+  gravel(s) {
+    const { size, random } = s;
+    const wide = s.noise(3, 5);
+    const fine = s.noise(64, 3);
+    s.each((i) => {
+      const tone = 0.84 + (wide[i] - 0.5) * 0.3 + (fine[i] - 0.5) * 0.35;
+      s.set(i, 158 * tone, 143 * tone, 116 * tone);
+      s.height[i] = fine[i] * 0.6;
+      s.rough[i] = 0.96;
+    });
+    for (let n = 0; n < size * size * 0.02; n++) {
+      const tone = 0.68 + random() * 0.55;
+      const warm = random() * 14;
+      s.disc(random() * size, random() * size, 0.9 + random() ** 2 * 2.4, (i, d) => {
+        const light = tone * (1.04 - d * 0.3);
+        s.set(i, (156 + warm) * light, 147 * light, (134 - warm) * light);
+        s.height[i] = 1.4 - d;
+      });
+    }
+    return 1.1;
+  },
+
   bark(s) {
     const { size, random } = s;
     const wide = s.noise(4, 4);

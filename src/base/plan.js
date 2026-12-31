@@ -47,7 +47,7 @@ export const BASE_STREET = {
   houses: HOUSES,
   house: HOUSE,
   lamps: [[-6.2, -1], [5, -1], [-1, 1]],
-  bins: [[4.9, -6.1], [-6, 6.1]],
+  bins: [[7.8, -6.1], [-6, 6.1]],
   trees: [[-4.4, 14.5], [5.3, 14.5]],
   drains: [[-11.8, 0.9], [4, 1.9]],
   // Parvis dallé devant le magasin et sol du magasin : rien n'y pousse.
