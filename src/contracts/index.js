@@ -1,4 +1,5 @@
 import { easy } from './easy.js';
+import { gasStation } from './gasStation.js';
 import { hard } from './hard.js';
 import { medium } from './medium.js';
 
@@ -12,6 +13,7 @@ import { medium } from './medium.js';
 export const CONTRACTS = [
   easy,
   medium,
+  gasStation,
   hard,
 ];
 
