@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
+import { DUPLICATE_FIND_PAY } from '../src/balance.js';
 import { CONTRACTS } from '../src/contracts/index.js';
 import { Job } from '../src/contracts/job.js';
 import { Hunt } from '../src/finds/hunt.js';
-import { DUPLICATE_PAY, FINDS, chooseFind } from '../src/finds/index.js';
+import { FINDS, chooseFind, collectFind } from '../src/finds/index.js';
 import { Progress } from '../src/progress.js';
 
 const [contract] = CONTRACTS;
@@ -28,7 +29,7 @@ test('chaque objet rare a un identifiant unique, un prix et un modèle posé sur
   assert.equal(new Set(FINDS.map(({ id }) => id)).size, FINDS.length);
   for (const { id, name, icon, description, reward, build } of FINDS) {
     assert.ok(name && icon && description, id);
-    assert.ok(Number.isSafeInteger(reward) && reward > DUPLICATE_PAY, id);
+    assert.ok(Number.isSafeInteger(reward) && reward > DUPLICATE_FIND_PAY, id);
     const model = build();
     model.computeBoundingBox();
     const size = model.boundingBox.getSize(new THREE.Vector3());
@@ -41,7 +42,7 @@ test('le jeu cache d’abord ce qui manque à la collection', () => {
   const progress = new Progress(null);
   const seen = FINDS.map(() => {
     const find = chooseFind(progress);
-    progress.addFind(find.id, 0);
+    progress.addFind(find.id);
     return find;
   });
   assert.equal(new Set(seen).size, FINDS.length);
@@ -73,16 +74,16 @@ test('un contrat sans cachette n’a pas d’objet rare', () => {
   assert.equal(hunt.interact(), false);
 });
 
-test('un objet rapporte son prix la première fois, puis presque rien', () => {
+test('un objet rapporte son prix la première fois, puis presque rien, et figure dans le bilan', () => {
   const progress = new Progress(null);
-  const job = new Job({ progress, onGain() {} });
+  const job = new Job(progress);
   const [find] = FINDS;
-  job.load(contract);
-  assert.equal(job.findPicked(find), true);
-  assert.equal(progress.money, find.reward);
-  assert.equal(job.findPicked(find), false);
-  assert.equal(progress.money, find.reward + DUPLICATE_PAY);
-  const { total, finds } = job.finish();
-  assert.deepEqual(finds, { count: 2, pay: find.reward + DUPLICATE_PAY });
-  assert.equal(total, contract.bonus + find.reward + DUPLICATE_PAY);
+  job.contract = contract;
+  assert.deepEqual(collectFind(find, progress, job), { isNew: true, pay: find.reward });
+  assert.deepEqual(collectFind(find, progress, job), { isNew: false, pay: DUPLICATE_FIND_PAY });
+  assert.equal(progress.timesFound(find.id), 2);
+  const { total, lines } = job.finish();
+  assert.equal(lines.filter(({ label }) => label.includes(find.name)).length, 2);
+  assert.equal(total, contract.bonus + find.reward + DUPLICATE_FIND_PAY);
+  assert.equal(progress.money, total);
 });

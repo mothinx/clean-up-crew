@@ -13,10 +13,10 @@ test('la progression est retrouvée après avoir rouvert le jeu', () => {
   progress.earn(120);
   assert.equal(progress.buyUpgrade('washer-width', 50), true);
   progress.completeContract('facile', 30);
-  progress.addFind('canard', 5);
+  progress.addFind('canard');
 
   const reopened = new Progress(storage);
-  assert.equal(reopened.money, 105);
+  assert.equal(reopened.money, 100);
   assert.equal(reopened.upgradeLevel('washer-width'), 1);
   assert.equal(reopened.timesCompleted('facile'), 1);
   assert.equal(reopened.timesCompleted('moyen'), 0);
@@ -45,7 +45,6 @@ test('un montant négatif ou à virgule est refusé', () => {
     assert.throws(() => progress.earn(amount), RangeError);
     assert.throws(() => progress.buyUpgrade('bag', amount), RangeError);
     assert.throws(() => progress.completeContract('facile', amount), RangeError);
-    assert.throws(() => progress.addFind('canard', amount), RangeError);
   }
   assert.equal(progress.money, 0);
 });

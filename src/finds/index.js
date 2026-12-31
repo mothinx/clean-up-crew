@@ -1,3 +1,4 @@
+import { DUPLICATE_FIND_PAY } from '../balance.js';
 import { camera } from './camera.js';
 import { cassette } from './cassette.js';
 import { duck } from './duck.js';
@@ -19,10 +20,14 @@ export const FINDS = [
   trophy,
 ];
 
-/** Euros gagnés pour un objet déjà dans la collection. Bas, pour que refaire un contrat en boucle ne rapporte pas plus que nettoyer. */
-export const DUPLICATE_PAY = 5;
-
-export const findPay = ({ id, reward }, progress) => (progress.timesFound(id) > 0 ? DUPLICATE_PAY : reward);
+/** Range un objet trouvé dans la collection et le paie. Renvoie { isNew, pay }. */
+export function collectFind(find, progress, job) {
+  const isNew = progress.timesFound(find.id) === 0;
+  const pay = isNew ? find.reward : DUPLICATE_FIND_PAY;
+  progress.addFind(find.id);
+  job.earnExtra(`Objet rare : ${find.name}`, pay);
+  return { isNew, pay };
+}
 
 /** Objet à cacher : un de ceux qui manquent, ou n'importe lequel une fois la collection complète. */
 export function chooseFind(progress, random = Math.random) {

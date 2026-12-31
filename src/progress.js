@@ -96,10 +96,8 @@ export class Progress {
     return this.#data.finds.get(findId) ?? 0;
   }
 
-  /** Ajoute un objet rare à la collection, avec ce qu'il rapporte, en une seule sauvegarde. */
-  addFind(findId, reward) {
-    if (!isCount(reward)) throw new RangeError(`Gain invalide : ${reward}`);
-    this.#data.money += reward;
+  /** Ajoute un objet rare à la collection. */
+  addFind(findId) {
     this.#data.finds.set(findId, this.timesFound(findId) + 1);
     this.#changed();
   }

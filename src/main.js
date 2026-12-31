@@ -6,9 +6,11 @@ import { findContract } from './contracts/index.js';
 import { Job } from './contracts/job.js';
 import { createContractMenu } from './contracts/menu.js';
 import { createPaySummary } from './contracts/summary.js';
+import { loadTasks } from './contracts/tasks/index.js';
 import { element } from './dom.js';
 import { createCollection, showFind } from './finds/display.js';
 import { Hunt } from './finds/hunt.js';
+import { collectFind } from './finds/index.js';
 import { Hud, formatTime } from './hud.js';
 import { Input } from './input.js';
 import { MoneyDisplay } from './money.js';
@@ -49,26 +51,31 @@ const player = new Player(camera, world.colliders);
 // La mesure de performance ne touche pas à la sauvegarde.
 const progress = measuring ? new Progress(null) : new Progress();
 const moneyDisplay = new MoneyDisplay(progress);
-const job = new Job({ progress, onGain: (amount) => moneyDisplay.showGain(amount) });
+const job = new Job(progress);
+job.onComplete(({ pay }) => moneyDisplay.showGain(pay));
 const refreshShadows = () => { renderer.shadowMap.needsUpdate = true; };
 const collecting = new Collecting({
   scene, camera, world, hud, anisotropy, refreshShadows,
-  onThrown: (count) => job.litterThrown(count),
+  onDone: (elements) => job.complete('litter', elements),
 });
 const hunt = new Hunt({
   scene, camera, world, hud, progress, refreshShadows,
-  onFound: (find) => showFind(find, job.findPicked(find)),
+  onFound: (find) => {
+    const { isNew, pay } = collectFind(find, progress, job);
+    moneyDisplay.showGain(pay);
+    showFind(find, isNew);
+  },
   random: measuring ? () => 0 : Math.random, // La mesure cache toujours le même objet au même endroit.
 });
 createSkyline(scene, anisotropy);
 const cleaning = new Cleaning({
   scene, camera, world, hud, player, sounds,
-  onCleaned: (stain) => job.stainCleaned(stain),
+  onDone: (elements) => job.complete('stains', elements),
 });
 
 // Une fonctionnalité du jeu : reset() en début de contrat, update(dt, input) quand on joue et, au besoin,
-// load(contract) avant ce reset(), animate(dt) hors pause, stop() quand la partie s'arrête,
-// done quand son objectif est atteint.
+// animate(dt) hors pause et stop() quand la partie s'arrête. Un système qui fait le travail d'un contrat
+// a aussi `task`, load(éléments) et `done`, vrai quand tout est fini : voir contracts/tasks/index.js.
 // Le joueur passe en premier : la visée des autres dépend de sa position.
 const systems = [
   player,
@@ -96,7 +103,9 @@ const input = new Input({
 });
 
 function startContract(contract) {
-  for (const system of systems) system.load?.(contract);
+  loadTasks(contract, systems);
+  hunt.load(contract);
+  job.contract = contract;
   reset();
 }
 
