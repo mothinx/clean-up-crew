@@ -1,6 +1,6 @@
 // Équilibrage : ce que rapporte chaque travail, en euros entiers. À ajuster ici sans toucher au reste.
-// La prime de chaque contrat est dans son fichier (`bonus`, dans src/contracts/).
-// Le prix des upgrades est avec leur effet, dans src/upgrades/catalogue.js.
+// La prime de chaque contrat est dans son fichier (`bonus`, dans src/contracts/), le prix de chaque objet rare aussi
+// (`reward`, dans src/finds/). Le prix des upgrades est avec leur effet, dans src/upgrades/catalogue.js.
 
 /** Par tache nettoyée, selon sa sorte (STAIN_TYPES, dans stainTypes/). */
 export const STAIN_PAY = {
@@ -27,3 +27,6 @@ export const LITTER_PAY = {
   chips: 2,
   bag: 2,
 };
+
+/** Pour un objet rare déjà dans la collection. Bas : refaire un contrat en boucle ne doit pas rapporter plus que nettoyer. */
+export const DUPLICATE_FIND_PAY = 5;
