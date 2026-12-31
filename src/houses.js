@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createInteriors, createReflection, createSurface } from './houseTextures.js';
+import { createInteriors, createSurface } from './houseTextures.js';
 
 // Les taches sont posées à plat sur ces murs (voir stains.js). Au rez-de-chaussée, rien ne doit
 // dépasser du mur à droite de la porte ni au milieu des côtés, sinon la tache serait cachée.
@@ -9,7 +9,7 @@ export const HOUSE = { width: 9, depth: 8, z: 12 };
 const SLATE = 0x6f747c;
 const CLAY = 0xa9705a;
 const BROWN = 0x7d6a5f;
-const HOUSES = [
+export const HOUSES = [
   { x: -14, side: -1, height: 4, wall: 'brick', roof: BROWN, door: 0x2f4a3c, quoins: true },
   { x: 0, side: -1, height: 5.8, wall: 'plaster', tint: 0xf2eadb, roof: SLATE, door: 0x5a2e2a, shutters: 0x5f7480, antenna: true },
   { x: 14, side: -1, height: 4, wall: 'greyBrick', roof: CLAY, door: 0x2f4258, shutters: 0x47606f },
@@ -418,8 +418,6 @@ export function createHouses(scene, anisotropy) {
     paint: surface('paint', { roughness: 0.5 }),
     glass: new THREE.MeshStandardMaterial({
       map: createInteriors(anisotropy),
-      envMap: createReflection(),
-      envMapIntensity: 1.6,
       roughness: 0.05,
       metalness: 0.45,
     }),

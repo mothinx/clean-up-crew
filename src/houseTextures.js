@@ -280,25 +280,3 @@ export function createInteriors(anisotropy) {
   texture.anisotropy = anisotropy;
   return texture;
 }
-
-/** Ciel nuageux et toits d'en face, reflétés par les vitres. */
-export function createReflection() {
-  const width = 512;
-  const height = 256;
-  const image = new ImageData(width, height);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const u = x / width;
-      const v = y / height;
-      const cloud = noise(u, v * 0.5, 1);
-      const roofs = 0.47 - 0.05 * smooth(0.45, 0.55, noise(u, 0.3, 1)) - 0.02 * noise(u, 0.7, 2);
-      const sky = 150 + 90 * smooth(0.3, 0.7, cloud);
-      const tone = v < roofs ? sky : 70 - 20 * smooth(0.5, 1, v);
-      image.data.set([tone * 0.95, tone * 0.98, tone, 255], (y * width + x) * 4);
-    }
-  }
-  const texture = new THREE.CanvasTexture(createCanvas(width, height, image));
-  texture.mapping = THREE.EquirectangularReflectionMapping;
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
