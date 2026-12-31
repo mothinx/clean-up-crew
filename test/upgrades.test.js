@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { STAINS, STAIN_TYPES } from '../src/stains.js';
+import { CONTRACTS } from '../src/contracts/index.js';
+import { contractPay } from '../src/contracts/pay.js';
+import { STAIN_TYPES } from '../src/stains.js';
 import { TOOLS } from '../src/tools/index.js';
 import { UPGRADES } from '../src/upgrades/catalogue.js';
 import { EFFECTS, effectText } from '../src/upgrades/effects.js';
@@ -25,7 +27,7 @@ test('le catalogue est bien rempli', () => {
 });
 
 test('chaque tache tenace du jeu a un upgrade qui en vient à bout', () => {
-  for (const { type, level } of STAINS) {
+  for (const { type, level } of CONTRACTS.flatMap(({ stains }) => stains)) {
     if (level) assert.ok(upgradeFor(STAIN_TYPES[type].tool, level), `${type} ${level}`);
   }
 });
@@ -34,6 +36,12 @@ test('sans achat, les outils et le sac gardent leurs réglages', () => {
   const equipment = new Equipment(TOOLS);
   for (const tool of TOOLS) assert.deepEqual(equipment.tool(tool.id), { ...tool, power: 0, width: 1 });
   assert.equal(equipment.stat('bagSize', 5), 5);
+});
+
+test('le joueur n’est jamais bloqué : un contrat ouvert dès le début se finit sans achat et paie de quoi en faire un', () => {
+  const free = CONTRACTS.filter(({ after, stains }) => !after && !stains.some(({ level }) => level));
+  const cheapest = Math.min(...UPGRADES.map(({ levels }) => levels[0].price));
+  assert.ok(free.some((contract) => contractPay(contract) >= cheapest));
 });
 
 // Un petit catalogue à part, pour tester les règles et non les réglages du jeu.

@@ -1,0 +1,21 @@
+#money {
+  position: absolute; top: 20px; right: 20px;
+  padding: 10px 16px; border-radius: 8px; background: #14202bcc;
+  color: #ffd34d; font-size: 24px; font-variant-numeric: tabular-nums;
+}
+.gain {
+  position: absolute; left: 50%; top: calc(50% - 70px); transform: translateX(-50%);
+  color: #ffd34d; font-size: 30px; font-weight: 800; white-space: nowrap;
+  animation: gain 1.3s ease-out forwards;
+}
+@keyframes gain {
+  0% { opacity: 0; transform: translate(-50%, 24px) scale(.6); }
+  15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); }
+  30% { transform: translate(-50%, 0) scale(1); }
+  65% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gain { animation-name: gain-still; }
+  @keyframes gain-still { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+}
