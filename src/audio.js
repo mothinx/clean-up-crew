@@ -1,5 +1,6 @@
 // Sons du jeu. Origine et licence de chaque fichier : CREDITS.md.
-// Un son : url du fichier et level, son niveau entre 0 et 1. Ceux des outils sont dans src/tools/.
+// Un son : url du fichier, level, son niveau entre 0 et 1, et pour un son bref, au besoin, delay, son retard en secondes.
+// Ceux des outils sont dans src/tools/, ceux des récompenses dans src/rewards.js.
 const CITY = { url: new URL('./sounds/city.mp3', import.meta.url), level: 0.35 };
 const FADE = 0.05; // Constante de temps des fondus, en secondes : évite les clics.
 const DEFAULT_VOLUME = 0.7;
@@ -18,18 +19,19 @@ function readVolume() {
   }
 }
 
-/** Ambiance de ville et bruit de l'outil. Un son absent ou illisible n'empêche jamais de jouer. */
+/** Ambiance de ville, bruit de l'outil et sons brefs. Un son absent ou illisible n'empêche jamais de jouer. */
 export class Sounds {
   #context = null;
-  #master = null;
-  #loops = new Map();
+  #master = null; // Volume choisi par le joueur.
+  #game = null; // Sons coupés dans les menus. Les sons brefs n'y passent pas.
+  #loaded = new Map();
   #action = null;
   #playing = false;
   volume = readVolume();
 
-  /** `actions` : sons des actions du joueur, chargés avec l'ambiance. */
-  constructor(actions) {
-    this.actions = actions;
+  /** `sounds` : tous les sons à charger avec l'ambiance, en boucle ou brefs. */
+  constructor(sounds) {
+    this.sounds = sounds;
   }
 
   /** À appeler depuis un clic : le navigateur refuse le son avant une action du joueur. */
@@ -45,10 +47,13 @@ export class Sounds {
       return;
     }
     this.#master = this.#context.createGain();
-    this.#master.gain.value = 0;
+    this.#master.gain.value = this.volume;
     this.#master.connect(this.#context.destination);
-    this.#fadeMaster();
-    for (const sound of [CITY, ...this.actions]) {
+    this.#game = this.#context.createGain();
+    this.#game.gain.value = 0;
+    this.#game.connect(this.#master);
+    this.#fadeGame();
+    for (const sound of [CITY, ...this.sounds]) {
       this.#load(sound).catch((error) => console.warn(`Son non chargé : ${sound.url}`, error));
     }
   }
@@ -57,17 +62,17 @@ export class Sounds {
     const response = await fetch(sound.url);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const buffer = await this.#context.decodeAudioData(await response.arrayBuffer());
-    this.#loops.set(sound, { buffer });
+    this.#loaded.set(sound, { buffer });
     if (sound === CITY || sound === this.#action) this.#play(sound);
   }
 
   // Une boucle repart du début à chaque fois : le bruit suit aussitôt le clic.
   #play(sound) {
-    const loop = this.#loops.get(sound);
+    const loop = this.#loaded.get(sound);
     if (!loop) return; // Aucun son, ou pas encore chargé : #load le lancera.
     loop.gain = this.#context.createGain();
     loop.gain.gain.value = 0;
-    loop.gain.connect(this.#master);
+    loop.gain.connect(this.#game);
     loop.source = this.#context.createBufferSource();
     loop.source.buffer = loop.buffer;
     loop.source.loop = true;
@@ -77,7 +82,7 @@ export class Sounds {
   }
 
   #stop(sound) {
-    const loop = this.#loops.get(sound);
+    const loop = this.#loaded.get(sound);
     if (!loop?.source) return;
     this.#fade(loop.gain, 0);
     loop.source.stop(this.#context.currentTime + FADE * 8);
@@ -88,15 +93,28 @@ export class Sounds {
     gain.gain.setTargetAtTime(value, this.#context.currentTime, FADE);
   }
 
-  #fadeMaster() {
-    if (this.#master) this.#fade(this.#master, this.#playing ? this.volume : 0);
+  #fadeGame() {
+    if (this.#game) this.#fade(this.#game, this.#playing ? 1 : 0);
   }
 
-  /** Silence dans les menus. */
+  /** Joue un son bref une fois, même dans un menu. Pas encore chargé, il est ignoré : en retard, il n'aurait plus de sens. */
+  playOnce(sound) {
+    const loaded = this.#loaded.get(sound);
+    if (!loaded) return;
+    const gain = this.#context.createGain();
+    gain.gain.value = sound.level;
+    gain.connect(this.#master);
+    const source = this.#context.createBufferSource();
+    source.buffer = loaded.buffer;
+    source.connect(gain);
+    source.start(this.#context.currentTime + (sound.delay ?? 0));
+  }
+
+  /** Coupe l'ambiance et l'outil dans les menus. */
   setPlaying(playing) {
     this.#playing = playing;
     if (!playing) this.setAction(null);
-    this.#fadeMaster();
+    this.#fadeGame();
   }
 
   /** Son de l'action en cours, ou null. Appelée à chaque frame, n'agit que sur un changement. */
@@ -109,7 +127,7 @@ export class Sounds {
 
   setVolume(volume) {
     this.volume = volume;
-    this.#fadeMaster();
+    if (this.#master) this.#fade(this.#master, volume);
     try {
       localStorage.setItem(STORAGE_KEY, volume);
     } catch {

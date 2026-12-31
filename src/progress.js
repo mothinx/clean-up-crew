@@ -37,6 +37,7 @@ export class Progress {
   #storage;
   #data;
   #listeners = new Set();
+  #purchaseListeners = new Set();
 
   /** `storage` : où sauvegarder, ou null pour ne rien lire ni écrire. */
   constructor(storage = browserStorage()) {
@@ -74,6 +75,7 @@ export class Progress {
     this.#data.money -= price;
     this.#data.upgrades.set(id, this.upgradeLevel(id) + 1);
     this.#changed();
+    for (const listener of this.#purchaseListeners) listener({ id, level: this.upgradeLevel(id), price });
     return true;
   }
 
@@ -94,6 +96,12 @@ export class Progress {
   onChange(listener) {
     this.#listeners.add(listener);
     return () => this.#listeners.delete(listener);
+  }
+
+  /** Appelle `listener({ id, level, price })` après chaque amélioration achetée. Renvoie la fonction qui arrête l'écoute. */
+  onPurchase(listener) {
+    this.#purchaseListeners.add(listener);
+    return () => this.#purchaseListeners.delete(listener);
   }
 
   #changed() {

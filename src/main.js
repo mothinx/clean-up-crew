@@ -12,6 +12,7 @@ import { Input } from './input.js';
 import { MoneyDisplay } from './money.js';
 import { Player } from './player.js';
 import { Progress } from './progress.js';
+import { REWARDS, rewardSounds } from './rewards.js';
 import { createSkyline } from './skyline.js';
 import { TOOLS } from './tools/index.js';
 import { Equipment } from './upgrades/equipment.js';
@@ -23,7 +24,7 @@ const measuring = params.has('perf'); // ?perf : mesure de performance, voir per
 
 const hud = new Hud({ onButton: () => (state === 'won' ? showBase() : play()), onQuit: () => showBase() });
 const canvas = document.getElementById('game');
-const sounds = new Sounds(TOOLS.map(({ sound }) => sound));
+const sounds = new Sounds([...TOOLS.map(({ sound }) => sound), ...rewardSounds()]);
 createVolumeControl(sounds);
 
 let renderer;
@@ -51,6 +52,7 @@ const equipment = new Equipment(TOOLS, (id) => progress.upgradeLevel(id));
 const moneyDisplay = new MoneyDisplay(progress);
 const job = new Job(progress);
 job.onComplete(({ pay }) => moneyDisplay.showGain(pay));
+for (const { listen } of REWARDS) listen({ job, progress }, (sound) => sounds.playOnce(sound));
 const collecting = new Collecting({
   scene, camera, world, hud, anisotropy, equipment,
   refreshShadows: () => { renderer.shadowMap.needsUpdate = true; },
