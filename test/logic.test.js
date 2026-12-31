@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { moveWithCollisions } from '../src/collision.js';
+import { BUDGET_MS, summarize } from '../src/perfStats.js';
 import { StainMask } from '../src/stainMask.js';
 
 const opaque = (size) => new StainMask(new Uint8Array(size * size * 4).fill(255), size);
@@ -40,4 +41,14 @@ test('le joueur glisse le long d’un mur sans le traverser', () => {
   for (let i = 0; i < 50; i++) moveWithCollisions(position, 0.1, 0.05, 0.4, wall);
   assert.ok(position.x <= 0.6 && position.x > 0.45);
   assert.ok(Math.abs(position.z - 2.5) < 1e-9);
+});
+
+test('le résumé des mesures donne médiane, p95 et dépassements du budget', () => {
+  const stats = summarize(Array.from({ length: 100 }, (_, i) => 100 - i));
+  assert.equal(stats.median, 51);
+  assert.equal(stats.p95, 96);
+  assert.equal(stats.mean, 50.5);
+  assert.equal(stats.max, 100);
+  assert.equal(stats.overBudget, 100 - Math.floor(BUDGET_MS));
+  assert.equal(summarize([]), null);
 });
