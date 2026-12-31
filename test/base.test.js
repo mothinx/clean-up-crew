@@ -51,7 +51,7 @@ test('à pied depuis le départ, on atteint le tableau, la porte du van et chaqu
 });
 
 test('le magasin s’agrandit avec le catalogue, sans que les rayons se touchent', () => {
-  const doorstep = { minX: -9, maxX: 9, minZ: SHOP.front + 1, maxZ: 0 }; // On n'explore que l'intérieur.
+  const doorstep = { minX: -9, maxX: 9, minZ: SHOP.front, maxZ: 0 }; // On n'explore que l'intérieur.
   for (let count = 1; count <= 12; count++) {
     const shop = planShop(count);
     assert.equal(shop.sections.length, count);

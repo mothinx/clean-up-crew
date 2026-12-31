@@ -1,72 +1,94 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { UPGRADES, effectText } from '../src/upgrades/catalogue.js';
-import { Equipment, levelOf, missingUpgrades } from '../src/upgrades/equipment.js';
-import { obstacle, obstacleText } from '../src/upgrades/toughStains.js';
+import { CONTRACTS } from '../src/contracts/index.js';
+import { contractPay } from '../src/contracts/pay.js';
+import { STAIN_TYPES } from '../src/stains.js';
 import { TOOLS } from '../src/tools/index.js';
+import { UPGRADES } from '../src/upgrades/catalogue.js';
+import { EFFECTS, effectText } from '../src/upgrades/effects.js';
+import { Equipment, levelOf } from '../src/upgrades/equipment.js';
+import { missingUpgrades, obstacle, obstacleText, upgradeFor } from '../src/upgrades/toughStains.js';
 
 const washer = TOOLS.find(({ id }) => id === 'washer');
+const reader = (owned) => (id) => owned[id] ?? 0;
 
-test('chaque upgrade a un identifiant unique, des textes, et des niveaux de plus en plus chers et forts', () => {
+// Ces tests vérifient le catalogue sans citer ses prix ni ses réglages : on peut les changer librement.
+test('le catalogue est bien rempli', () => {
   assert.equal(new Set(UPGRADES.map(({ id }) => id)).size, UPGRADES.length);
-  for (const { id, tool, name, levels } of UPGRADES) {
-    assert.ok(name.length > 0 && name.length < 22 && levels.length > 0, id);
+  for (const { id, tool, name, description, levels } of UPGRADES) {
+    assert.ok(name && name.length < 22 && description && levels.length > 0, id);
     assert.ok(tool === null || TOOLS.some((known) => known.id === tool), id);
-    levels.forEach((level, i) => {
-      assert.ok(level.name && level.description && effectText(level) && Number.isInteger(level.price) && level.price > 0, id);
-      if (i === 0) return;
-      assert.ok(level.price > levels[i - 1].price, id);
-      for (const key of Object.keys(level.effect)) assert.ok(level.effect[key] > levels[i - 1].effect[key], `${id} ${key}`);
-    });
+    for (const level of levels) {
+      assert.ok(level.name && level.description && effectText(level), id);
+      assert.ok(Number.isSafeInteger(level.price) && level.price > 0, `${id} : prix en euros entiers`);
+      for (const effect of Object.keys(level.effect)) assert.ok(effect in EFFECTS, `${id} : effet inconnu ${effect}`);
+    }
+  }
+});
+
+test('chaque tache tenace du jeu a un upgrade qui en vient à bout', () => {
+  for (const { type, level } of CONTRACTS.flatMap(({ stains }) => stains)) {
+    if (level) assert.ok(upgradeFor(STAIN_TYPES[type].tool, level), `${type} ${level}`);
   }
 });
 
 test('sans achat, les outils et le sac gardent leurs réglages', () => {
   const equipment = new Equipment(TOOLS);
-  for (const tool of TOOLS) {
-    const { rate, slowRate, radius, reach, particles, name } = equipment.tool(tool.id);
-    assert.deepEqual({ rate, slowRate, radius, reach, particles, name }, {
-      rate: tool.rate, slowRate: tool.slowRate, radius: tool.radius, reach: tool.reach, particles: tool.particles, name: tool.name,
-    });
-  }
-  assert.equal(equipment.bagSize(5), 5);
+  for (const tool of TOOLS) assert.deepEqual(equipment.tool(tool.id), { ...tool, power: 0, width: 1 });
+  assert.equal(equipment.stat('bagSize', 5), 5);
 });
 
-test('un achat prend effet tout de suite, seulement sur son outil', () => {
+test('le joueur n’est jamais bloqué : un contrat ouvert dès le début se finit sans achat et paie de quoi en faire un', () => {
+  const free = CONTRACTS.filter(({ after, stains }) => !after && !stains.some(({ level }) => level));
+  const cheapest = Math.min(...UPGRADES.map(({ levels }) => levels[0].price));
+  assert.ok(free.some((contract) => contractPay(contract) >= cheapest));
+});
+
+// Un petit catalogue à part, pour tester les règles et non les réglages du jeu.
+const SAMPLE = [
+  { id: 'nozzle', tool: 'washer', name: 'Buse', levels: [{ name: 'A', effect: { radius: 2, power: 1 } }, { name: 'B', effect: { radius: 3, power: 2 } }] },
+  { id: 'pump', tool: 'washer', name: 'Pompe', levels: [{ name: 'C', effect: { rate: 2, radius: 1.5 } }] },
+  { id: 'bag', tool: null, name: 'Sac', levels: [{ name: 'D', effect: { bagSize: 9 } }] },
+];
+
+test('un achat prend effet tout de suite et les upgrades d’un même outil se combinent', () => {
   const owned = {};
-  const equipment = new Equipment(TOOLS, (id) => owned[id] ?? 0);
-  owned.washer = 1;
-  owned.bag = 2;
+  const equipment = new Equipment(TOOLS, reader(owned), SAMPLE);
+  assert.equal(equipment.tool('washer').radius, washer.radius);
+  Object.assign(owned, { nozzle: 1, pump: 1, bag: 1 });
   const better = equipment.tool('washer');
-  assert.ok(better.rate > washer.rate && better.radius > washer.radius && better.reach > washer.reach);
+  assert.equal(better.radius, washer.radius * 3);
+  assert.equal(better.rate, washer.rate * 2);
+  assert.equal(better.slowRate, washer.slowRate * 2);
+  assert.equal(better.power, 1);
+  assert.equal(equipment.tool('washer'), better); // Pas recalculé à chaque frame.
   assert.equal(equipment.tool('mop').rate, TOOLS.find(({ id }) => id === 'mop').rate);
-  assert.equal(equipment.bagSize(5), 12);
+  assert.equal(equipment.stat('bagSize', 5), 9);
 });
 
 test('un niveau absent, abîmé ou trop grand ne casse rien', () => {
-  const [upgrade] = UPGRADES;
-  const read = (value) => levelOf(() => value, upgrade);
-  assert.deepEqual([undefined, null, 'x', -2, 0, 1.7, 99].map(read), [0, 0, 0, 0, 0, 1, upgrade.levels.length]);
+  const [upgrade] = SAMPLE;
+  assert.deepEqual([undefined, null, 'x', -2, 0, 1.7, 99].map((value) => levelOf(() => value, upgrade)), [0, 0, 0, 0, 0, 1, 2]);
 });
 
-test('une tache tenace exige son outil au bon niveau, une tache normale rien', () => {
+test('une tache tenace exige son outil assez puissant, une tache normale rien', () => {
   const owned = {};
-  const equipment = new Equipment(TOOLS, (id) => owned[id] ?? 0);
-  const moss = { name: 'Mousse tenace', type: { tool: 'washer' }, level: 2 };
+  const equipment = new Equipment(TOOLS, reader(owned));
+  const moss = { name: 'Mousse tenace', type: { tool: 'washer' }, level: 1 };
   const check = (stain, id) => obstacle(stain, equipment.tool(id), equipment);
 
   assert.equal(check({ ...moss, level: 0 }, 'mop'), null);
-  owned.washer = 1;
-  assert.equal(check(moss, 'washer').level, 2);
-  assert.match(obstacleText(moss, check(moss, 'washer')), /magasin.*Pompe renforcée.*niveau 2/);
-  owned.washer = 2;
+  const { missing } = check(moss, 'washer');
+  assert.deepEqual(missing, upgradeFor('washer', 1));
+  assert.ok(obstacleText(moss, { missing }).includes(missing.upgrade.levels[missing.level - 1].name));
+  owned[missing.upgrade.id] = missing.level;
   assert.equal(check(moss, 'washer'), null);
-  assert.match(obstacleText(moss, check(moss, 'mop')), /Ne part qu’avec/);
+  assert.match(obstacleText(moss, check(moss, 'mop')), /Ne part qu’avec : Haute pression/);
 });
 
 test('un contrat annonce le plus haut niveau qui manque pour chaque outil', () => {
   const needs = [{ tool: 'washer', level: 1 }, { tool: 'washer', level: 2 }, { tool: 'mop', level: 1 }, { tool: 'broom' }];
-  const missing = (levels) => missingUpgrades(needs, (id) => levels[id]).map(({ upgrade, level }) => [upgrade.id, level]);
-  assert.deepEqual(missing({}), [['washer', 2], ['mop', 1]]);
-  assert.deepEqual(missing({ washer: 2, mop: 3 }), []);
+  const [strong, clean] = [upgradeFor('washer', 2), upgradeFor('mop', 1)];
+  assert.deepEqual(missingUpgrades(needs, () => 0), [strong, clean]);
+  assert.deepEqual(missingUpgrades(needs, reader({ [strong.upgrade.id]: strong.level, [clean.upgrade.id]: clean.level })), []);
 });

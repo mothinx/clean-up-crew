@@ -2,14 +2,14 @@ import { CONTRACTS, missingContract } from '../contracts/index.js';
 import { contractPay } from '../contracts/pay.js';
 import { euros, quote } from '../dom.js';
 import { STAIN_TYPES } from '../stains.js';
-import { missingUpgrades } from '../upgrades/equipment.js';
+import { missingUpgrades, upgradeLabel } from '../upgrades/toughStains.js';
 
 /** Matériel à acheter pour tout nettoyer, en une phrase, ou une chaîne vide. */
 function equipmentWarning({ stains }, progress) {
   const needs = stains.map(({ type, level }) => ({ tool: STAIN_TYPES[type].tool, level }));
   const missing = missingUpgrades(needs, (id) => progress.upgradeLevel(id));
   if (missing.length === 0) return '';
-  return `Taches tenaces, à prévoir : ${missing.map(({ upgrade, level }) => `${upgrade.name} niveau ${level}`).join(', ')}`;
+  return `Taches tenaces. À acheter au magasin : ${missing.map(upgradeLabel).join(', ')}`;
 }
 
 /** Tous les contrats, tels que le tableau du van les affiche. */

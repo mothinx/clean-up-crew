@@ -10,7 +10,7 @@ export class Collecting {
     this.hud = hud;
     this.refreshShadows = refreshShadows;
     this.onThrown = onThrown;
-    this.litter = new Litter(scene, world, createLitterMaterial(anisotropy), () => equipment.bagSize(BAG_SIZE));
+    this.litter = new Litter(scene, world, createLitterMaterial(anisotropy), () => equipment.stat('bagSize', BAG_SIZE));
   }
 
   get done() {
