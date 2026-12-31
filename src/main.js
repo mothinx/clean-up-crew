@@ -3,6 +3,7 @@ import { moveWithCollisions } from './collision.js';
 import { Effects } from './effects.js';
 import { Hud } from './hud.js';
 import { Input } from './input.js';
+import { Jump } from './jump.js';
 import { createSkyline } from './skyline.js';
 import { createStains } from './stains.js';
 import { TOOLS, ToolView } from './tools.js';
@@ -40,6 +41,7 @@ createSkyline(scene, anisotropy);
 const stains = createStains(scene);
 const toolView = new ToolView(1);
 const effects = new Effects(scene);
+const jump = new Jump();
 
 // La ville ne bouge pas : on ne calcule les ombres qu'une fois.
 renderer.shadowMap.autoUpdate = false;
@@ -58,6 +60,7 @@ const input = new Input({
     camera.rotation.y -= dx;
     camera.rotation.x = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, camera.rotation.x - dy));
   },
+  onJump: () => jump.press(),
   onSelectTool: selectTool,
   onCycleTool: (step) => selectTool((toolIndex + step + TOOLS.length) % TOOLS.length),
 });
@@ -72,6 +75,7 @@ function selectTool(index) {
 function reset() {
   elapsed = 0;
   for (const stain of stains) stain.reset();
+  jump.reset();
   camera.position.set(-21, EYE_HEIGHT, 0);
   camera.rotation.set(-0.08, -Math.PI / 2, 0);
   selectTool(0);
@@ -129,6 +133,8 @@ function movePlayer(dt) {
   const sin = Math.sin(camera.rotation.y);
   const cos = Math.cos(camera.rotation.y);
   moveWithCollisions(camera.position, (x * cos - y * sin) * step, (-x * sin - y * cos) * step, PLAYER_RADIUS, world.colliders);
+  jump.update(dt);
+  camera.position.y = EYE_HEIGHT + jump.height;
   return x !== 0 || y !== 0;
 }
 
@@ -164,7 +170,7 @@ function updateGame(dt) {
   }
 
   const dirty = stains.filter((stain) => !stain.clean);
-  toolView.update(dt, input.using, moving);
+  toolView.update(dt, input.using, moving && jump.grounded);
   hud.setProgress(dirty.length, stains.length);
   hud.setHint(target && dirty.find((stain) => stain.contains(target.point)), tool);
   hud.setFinder(nearestStain(dirty));

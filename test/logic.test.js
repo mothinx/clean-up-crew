@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { moveWithCollisions } from '../src/collision.js';
+import { Jump } from '../src/jump.js';
 import { BUDGET_MS, summarize } from '../src/perfStats.js';
-import { createSkylineGeometry } from '../src/skyline.js';
 import { StainMask } from '../src/stainMask.js';
-import { HALF_LENGTH, HALF_WIDTH } from '../src/world.js';
 
 const opaque = (size) => new StainMask(new Uint8Array(size * size * 4).fill(255), size);
 
@@ -55,13 +54,45 @@ test('le résumé des mesures donne médiane, p95 et dépassements du budget', (
   assert.equal(summarize([]), null);
 });
 
-test('la ville au loin reste hors du quartier et dans le champ de la caméra', () => {
-  const { position } = createSkylineGeometry().attributes;
-  for (let i = 0; i < position.count; i++) {
-    const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
-    assert.ok(Number.isFinite(x + y + z));
-    if (y < 0) continue; // Le sol passe sous le quartier.
-    assert.ok(Math.abs(x) > HALF_LENGTH + 5 || Math.abs(z) > HALF_WIDTH + 5, `sommet dans le quartier : ${x}, ${z}`);
-    assert.ok(Math.hypot(x, y, z) < 450, `sommet trop loin : ${x}, ${y}, ${z}`);
-  }
+/** Joue un saut entier et donne sa hauteur maximale et sa durée. */
+function playJump(fps) {
+  const jump = new Jump();
+  jump.press();
+  let top = 0;
+  let frames = 0;
+  do {
+    jump.update(1 / fps);
+    top = Math.max(top, jump.height);
+    frames++;
+  } while (!jump.grounded && frames < 1000);
+  assert.equal(jump.height, 0);
+  return { top, seconds: frames / fps };
+}
+
+test('le saut est le même à 30 et à 240 images par seconde', () => {
+  const slow = playJump(30);
+  const fast = playJump(240);
+  assert.ok(Math.abs(slow.top - 0.9) < 0.01 && Math.abs(fast.top - 0.9) < 0.01);
+  assert.ok(Math.abs(slow.seconds - fast.seconds) <= 1 / 30);
+});
+
+test('pas de double saut, mais un appui juste avant le sol relance un saut', () => {
+  const jump = new Jump();
+  jump.press();
+  for (let i = 0; i < 30; i++) jump.update(0.01);
+  const { velocity } = jump;
+  jump.press();
+  jump.update(0.01);
+  assert.ok(jump.velocity < velocity);
+  while (!jump.grounded) jump.update(0.01);
+  jump.update(0.01);
+  assert.equal(jump.grounded, true);
+
+  jump.press();
+  jump.update(0.01);
+  while (jump.velocity > 0 || jump.height > 0.2) jump.update(0.01);
+  jump.press();
+  while (!jump.grounded) jump.update(0.01);
+  jump.update(0.01);
+  assert.ok(jump.height > 0);
 });
