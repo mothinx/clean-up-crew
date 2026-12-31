@@ -1,3 +1,4 @@
+import { gasStation } from './gasStation/index.js';
 import { neighbourhood } from './neighbourhood.js';
 import { park } from './park/index.js';
 
@@ -15,6 +16,7 @@ import { park } from './park/index.js';
 export const PLACES = [
   neighbourhood,
   park,
+  gasStation,
 ];
 
 export function placeOf({ place = PLACES[0].id }) {
