@@ -7,6 +7,10 @@ import { Job } from './contracts/job.js';
 import { createContractMenu } from './contracts/menu.js';
 import { createPaySummary } from './contracts/summary.js';
 import { loadTasks } from './contracts/tasks/index.js';
+import { element } from './dom.js';
+import { createCollection, showFind } from './finds/display.js';
+import { Hunt } from './finds/hunt.js';
+import { collectFind } from './finds/index.js';
 import { Hud, formatTime } from './hud.js';
 import { Input } from './input.js';
 import { MoneyDisplay } from './money.js';
@@ -51,10 +55,19 @@ const equipment = new Equipment(TOOLS, (id) => progress.upgradeLevel(id));
 const moneyDisplay = new MoneyDisplay(progress);
 const job = new Job(progress);
 job.onComplete(({ pay }) => moneyDisplay.showGain(pay));
+const refreshShadows = () => { renderer.shadowMap.needsUpdate = true; };
 const collecting = new Collecting({
-  scene, camera, world, hud, anisotropy, equipment,
-  refreshShadows: () => { renderer.shadowMap.needsUpdate = true; },
+  scene, camera, world, hud, anisotropy, equipment, refreshShadows,
   onDone: (elements) => job.complete('litter', elements),
+});
+const hunt = new Hunt({
+  scene, camera, world, hud, progress, refreshShadows,
+  onFound: (find) => {
+    const { isNew, pay } = collectFind(find, progress, job);
+    moneyDisplay.showGain(pay);
+    showFind(find, isNew);
+  },
+  random: measuring ? () => 0 : Math.random, // La mesure cache toujours le même objet au même endroit.
 });
 createSkyline(scene, anisotropy);
 const cleaning = new Cleaning({
@@ -70,6 +83,7 @@ const systems = [
   player,
   cleaning,
   collecting,
+  hunt, // Après `collecting` : son message pour la touche E passe devant.
   job,
 ];
 
@@ -87,11 +101,12 @@ const input = new Input({
   onJump: () => player.jump.press(),
   onSelectTool: (index) => cleaning.selectTool(index),
   onCycleTool: (step) => cleaning.cycleTool(step),
-  onInteract: () => collecting.interact(),
+  onInteract: () => hunt.interact() || collecting.interact(),
 });
 
 function startContract(contract) {
   loadTasks(contract, systems);
+  hunt.load(contract);
   job.contract = contract;
   reset();
 }
@@ -114,7 +129,7 @@ function showBase() {
   hud.showMenu({
     title: 'Clean Up Crew',
     text: 'Choisissez un contrat. Chaque tache nettoyée et chaque détritus jeté rapporte de l’argent.',
-    content: createContractMenu(progress, accept),
+    content: element('div', {}, createContractMenu(progress, accept), createCollection(progress)),
     controls: true,
   });
 }
@@ -213,5 +228,5 @@ if (measuring) {
 
 // Accès pour les tests automatiques, absent du jeu publié.
 if (import.meta.env.MODE !== 'production') {
-  window.__game = { THREE, renderer, scene, camera, litter: collecting.litter, world, sounds, progress, cleaning, player, accept, state: () => state };
+  window.__game = { THREE, renderer, scene, camera, litter: collecting.litter, hunt, world, sounds, progress, cleaning, player, accept, state: () => state };
 }
