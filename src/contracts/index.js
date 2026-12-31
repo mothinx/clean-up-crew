@@ -1,26 +1,26 @@
 import { easy } from './easy.js';
 import { hard } from './hard.js';
 import { medium } from './medium.js';
+import { park } from './park.js';
 
 /**
- * Contrats, du plus simple au plus difficile. Aucun affichage ici : le tableau qui les propose est dans le van (base/contractDoor.js).
+ * Contrats, dans l'ordre où le joueur les voit. Aucun affichage ici : le tableau du van les propose (base/contractDoor.js).
  * id : écrit dans la sauvegarde du joueur, à ne jamais changer. bonus : prime de fin, en euros.
- * after : id du contrat à terminer pour ouvrir celui-ci, ou null.
  * place : id du lieu, voir ../places/index.js. Sans ce champ, le contrat se passe dans le quartier.
- * stains : voir placement.js. litter : [type, x, z], hors des maisons et des obstacles.
+ * requires : conditions pour l'ouvrir, voir requirements.js. Vide : ouvert dès le début.
+ * tasks : le travail demandé, { sorte: éléments }. Sortes possibles : tasks/index.js. Une seule peut suffire.
  */
 export const CONTRACTS = [
   easy,
   medium,
+  park,
   hard,
 ];
 
 export const findContract = (id) => CONTRACTS.find((contract) => contract.id === id);
 
-/** Contrat à terminer avant celui-ci, ou null s'il est ouvert. */
-export function missingContract(contract, progress) {
-  if (!contract.after || progress.timesCompleted(contract.after) > 0) return null;
-  return findContract(contract.after);
-}
+/** Ce qu'il reste à faire pour ouvrir un contrat, en phrases. Vide s'il est ouvert. */
+export const missingRequirements = (contract, progress) =>
+  contract.requires.filter(({ met }) => !met(progress)).map(({ text }) => text(CONTRACTS));
 
-export const isUnlocked = (contract, progress) => missingContract(contract, progress) === null;
+export const isUnlocked = (contract, progress) => contract.requires.every(({ met }) => met(progress));

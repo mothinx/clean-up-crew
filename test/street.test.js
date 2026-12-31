@@ -6,7 +6,7 @@ import { PLACES, placeOf } from '../src/places/index.js';
 import { buildStreet } from '../src/street.js';
 import { HALF_LENGTH, HALF_WIDTH, STREET_LAYOUT, groundHeight } from '../src/world.js';
 
-const STAINS = CONTRACTS.filter((contract) => placeOf(contract) === PLACES[0]).flatMap(({ stains }) => stains);
+const STAINS = CONTRACTS.filter((contract) => placeOf(contract) === PLACES[0]).flatMap(({ tasks }) => tasks.stains ?? []);
 const { geometries, colliders, targets } = buildStreet(STREET_LAYOUT);
 const material = new THREE.MeshBasicMaterial();
 const visible = [...geometries].filter(([name]) => name !== 'leaves').map(([, geometry]) => new THREE.Mesh(geometry, material));
