@@ -4,7 +4,10 @@ import { Collecting } from './collecting.js';
 import { Hud } from './hud.js';
 import { Input } from './input.js';
 import { Player } from './player.js';
+import { Progress } from './progress.js';
 import { createSkyline } from './skyline.js';
+import { TOOLS } from './tools/index.js';
+import { Equipment } from './upgrades/equipment.js';
 import { createWorld } from './world.js';
 
 const hud = new Hud(() => play());
@@ -29,12 +32,14 @@ scene.add(camera);
 const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 const world = createWorld(scene, anisotropy);
 const player = new Player(camera, world.colliders);
+const progress = new Progress();
+const equipment = new Equipment(TOOLS, (id) => progress.upgradeLevel(id));
 const collecting = new Collecting({
-  scene, camera, world, hud, anisotropy,
+  scene, camera, world, hud, anisotropy, equipment,
   refreshShadows: () => { renderer.shadowMap.needsUpdate = true; },
 });
 createSkyline(scene, anisotropy);
-const cleaning = new Cleaning({ scene, camera, world, hud, player });
+const cleaning = new Cleaning({ scene, camera, world, hud, player, equipment });
 
 // Une fonctionnalité du jeu : reset() en début de partie, update(dt, input) quand on joue et, au besoin,
 // animate(dt) hors pause, stop() quand la partie s'arrête, done quand son objectif est atteint.
@@ -156,5 +161,5 @@ if (measuring) {
 
 // Accès pour les tests automatiques, absent du jeu publié.
 if (import.meta.env.MODE !== 'production') {
-  window.__game = { THREE, renderer, scene, camera, stains: cleaning.stains, litter: collecting.litter, world, state: () => state };
+  window.__game = { THREE, renderer, scene, camera, progress, stains: cleaning.stains, litter: collecting.litter, world, state: () => state };
 }

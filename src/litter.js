@@ -5,6 +5,7 @@ import { findTarget } from './litterRules.js';
 import { ZONES, ZONE_SIZE } from './wasteZones.js';
 import { groundHeight } from './world.js';
 
+/** Contenance du sac sans upgrade. */
 export const BAG_SIZE = 5;
 const REACH = 3.2;
 const FLIGHT_SECONDS = 0.35;
@@ -40,8 +41,10 @@ export class Litter {
   #position = new THREE.Vector3();
   #scale = new THREE.Vector3();
   #direction = new THREE.Vector3();
+  #getBagSize;
 
-  constructor(scene, world, material) {
+  constructor(scene, world, material, getBagSize = () => BAG_SIZE) {
+    this.#getBagSize = getBagSize;
     this.bag = [];
     this.colliders = world.colliders;
     this.#addZones(scene, world, material);
@@ -112,6 +115,7 @@ export class Litter {
     this.reset();
   }
 
+  get bagSize() { return this.#getBagSize(); }
   get total() { return this.items.length; }
   get left() { return this.items.filter(({ state }) => state !== 'thrown').length; }
   get onGround() { return this.items.filter(({ state }) => state === 'ground'); }
@@ -121,7 +125,7 @@ export class Litter {
     camera.getWorldDirection(this.#direction);
     const target = findTarget(camera.position, this.#direction, [...this.onGround, ...this.bins], REACH, this.colliders);
     if (!target) return null;
-    if (target.type) return { action: this.bag.length < BAG_SIZE ? 'pick' : 'full', item: target };
+    if (target.type) return { action: this.bag.length < this.bagSize ? 'pick' : 'full', item: target };
     return { action: this.bag.length ? 'throw' : 'empty', bin: target };
   }
 
