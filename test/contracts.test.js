@@ -23,7 +23,18 @@ for (const { x, side } of HOUSES) {
 const obstacleNear = (x, z, margin) =>
   world.colliders.some((b) => x > b.minX - margin && x < b.maxX + margin && z > b.minZ - margin && z < b.maxZ + margin);
 
-for (const { id, stains, litter } of CONTRACTS) {
+for (const { id, stains, litter, hidingSpots = [] } of CONTRACTS) {
+  test(`contrat ${id} : les cachettes sont accessibles, loin des détritus et des taches`, () => {
+    for (const [x, z] of hidingSpots) {
+      assert.ok(Math.abs(x) < HALF_LENGTH - 0.5 && Math.abs(z) < HALF_WIDTH - 0.5, `${x} ${z}`);
+      assert.ok(!obstacleNear(x, z, 0.3), `${x} ${z}`);
+      for (const [type, otherX, otherZ] of litter) assert.ok(Math.hypot(x - otherX, z - otherZ) > 1.2, `${x} ${z} et ${type}`);
+      for (const { floor, position, size } of stains) {
+        if (floor) assert.ok(Math.hypot(x - position[0], z - position[2]) > size / 2, `${x} ${z} sur une tache`);
+      }
+    }
+  });
+
   test(`contrat ${id} : chaque détritus existe et peut être ramassé`, () => {
     assert.ok(litter.length <= MAX_ITEMS);
     for (const [type, x, z] of litter) {

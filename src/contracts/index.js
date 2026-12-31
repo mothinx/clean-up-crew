@@ -7,6 +7,7 @@ import { medium } from './medium.js';
  * id : écrit dans la sauvegarde du joueur, à ne jamais changer. bonus : prime de fin, en euros.
  * after : id du contrat à terminer pour ouvrir celui-ci, ou null.
  * stains : voir placement.js. litter : [type, x, z], hors des maisons et des obstacles.
+ * hidingSpots, au besoin : [x, z], cachettes possibles de l'objet rare (../finds/).
  */
 export const CONTRACTS = [
   easy,

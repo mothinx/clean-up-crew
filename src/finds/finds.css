@@ -1,0 +1,31 @@
+.find {
+  position: absolute; left: 50%; top: 90px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 16px; max-width: min(520px, 90vw);
+  padding: 14px 22px; border: 2px solid #ffd34d; border-radius: 12px; background: #14202be6;
+  animation: find 5s ease-out forwards;
+}
+.find .icon { font-size: 44px; }
+.find small, .find strong, .find em { display: block; }
+.find small { color: #ffd34d; font-size: 14px; }
+.find strong { font-size: 21px; }
+.find em { margin-top: 2px; color: #c3d0da; font-size: 15px; }
+@keyframes find {
+  0% { opacity: 0; transform: translate(-50%, -20px); }
+  6%, 90% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, -10px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .find { animation-name: find-still; }
+  @keyframes find-still { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
+}
+
+#collection { margin: 24px 0; }
+#collection h2 { margin: 0 0 4px; font-size: 19px; }
+#collection p { margin: 0 0 12px; color: #c3d0da; font-size: 14px; }
+#collection ul {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px;
+  margin: 0; padding: 0; list-style: none; font-size: 14px;
+}
+#collection li { padding: 10px; border-radius: 10px; background: #203040; }
+#collection .icon { display: block; height: 42px; font-size: 30px; line-height: 38px; }
+#collection .missing { color: #a9b8c4; background: #1a2733; }

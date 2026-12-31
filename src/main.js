@@ -6,6 +6,9 @@ import { findContract } from './contracts/index.js';
 import { Job } from './contracts/job.js';
 import { createContractMenu } from './contracts/menu.js';
 import { createPaySummary } from './contracts/summary.js';
+import { element } from './dom.js';
+import { createCollection, showFind } from './finds/display.js';
+import { Hunt } from './finds/hunt.js';
 import { Hud, formatTime } from './hud.js';
 import { Input } from './input.js';
 import { MoneyDisplay } from './money.js';
@@ -47,10 +50,15 @@ const player = new Player(camera, world.colliders);
 const progress = measuring ? new Progress(null) : new Progress();
 const moneyDisplay = new MoneyDisplay(progress);
 const job = new Job({ progress, onGain: (amount) => moneyDisplay.showGain(amount) });
+const refreshShadows = () => { renderer.shadowMap.needsUpdate = true; };
 const collecting = new Collecting({
-  scene, camera, world, hud, anisotropy,
-  refreshShadows: () => { renderer.shadowMap.needsUpdate = true; },
+  scene, camera, world, hud, anisotropy, refreshShadows,
   onThrown: (count) => job.litterThrown(count),
+});
+const hunt = new Hunt({
+  scene, camera, world, hud, progress, refreshShadows,
+  onFound: (find) => showFind(find, job.findPicked(find)),
+  random: measuring ? () => 0 : Math.random, // La mesure cache toujours le même objet au même endroit.
 });
 createSkyline(scene, anisotropy);
 const cleaning = new Cleaning({
@@ -66,6 +74,7 @@ const systems = [
   player,
   cleaning,
   collecting,
+  hunt, // Après `collecting` : son message pour la touche E passe devant.
   job,
 ];
 
@@ -83,7 +92,7 @@ const input = new Input({
   onJump: () => player.jump.press(),
   onSelectTool: (index) => cleaning.selectTool(index),
   onCycleTool: (step) => cleaning.cycleTool(step),
-  onInteract: () => collecting.interact(),
+  onInteract: () => hunt.interact() || collecting.interact(),
 });
 
 function startContract(contract) {
@@ -109,7 +118,7 @@ function showBase() {
   hud.showMenu({
     title: 'Clean Up Crew',
     text: 'Choisissez un contrat. Chaque tache nettoyée et chaque détritus jeté rapporte de l’argent.',
-    content: createContractMenu(progress, accept),
+    content: element('div', {}, createContractMenu(progress, accept), createCollection(progress)),
     controls: true,
   });
 }
@@ -208,5 +217,5 @@ if (measuring) {
 
 // Accès pour les tests automatiques, absent du jeu publié.
 if (import.meta.env.MODE !== 'production') {
-  window.__game = { THREE, renderer, scene, camera, litter: collecting.litter, world, sounds, progress, cleaning, player, accept, state: () => state };
+  window.__game = { THREE, renderer, scene, camera, litter: collecting.litter, hunt, world, sounds, progress, cleaning, player, accept, state: () => state };
 }

@@ -1,5 +1,5 @@
-// Progression du joueur, sauvegardée dans le navigateur : argent, améliorations achetées, contrats terminés.
-// Ne connaît ni l'écran, ni la liste des contrats ou des améliorations : seulement leurs identifiants.
+// Progression du joueur, sauvegardée dans le navigateur : argent, améliorations achetées, contrats terminés, objets rares.
+// Ne connaît ni l'écran, ni la liste des contrats, des améliorations ou des objets : seulement leurs identifiants.
 const STORAGE_KEY = 'clean-up-crew-progress';
 
 const isCount = (value) => Number.isSafeInteger(value) && value >= 0;
@@ -22,6 +22,7 @@ export function parseProgress(text) {
     money: isCount(saved?.money) ? saved.money : 0,
     upgrades: readCounts(saved?.upgrades),
     contracts: readCounts(saved?.contracts),
+    finds: readCounts(saved?.finds),
   };
 }
 
@@ -90,6 +91,19 @@ export class Progress {
     this.#changed();
   }
 
+  /** Nombre de fois où un objet rare a été trouvé. */
+  timesFound(findId) {
+    return this.#data.finds.get(findId) ?? 0;
+  }
+
+  /** Ajoute un objet rare à la collection, avec ce qu'il rapporte, en une seule sauvegarde. */
+  addFind(findId, reward) {
+    if (!isCount(reward)) throw new RangeError(`Gain invalide : ${reward}`);
+    this.#data.money += reward;
+    this.#data.finds.set(findId, this.timesFound(findId) + 1);
+    this.#changed();
+  }
+
   /** Appelle `listener(progress)` à chaque changement. Renvoie la fonction qui arrête l'écoute. */
   onChange(listener) {
     this.#listeners.add(listener);
@@ -97,10 +111,10 @@ export class Progress {
   }
 
   #changed() {
-    const { money, upgrades, contracts } = this.#data;
+    const { money, upgrades, contracts, finds } = this.#data;
     try {
       this.#storage?.setItem(STORAGE_KEY, JSON.stringify({
-        money, upgrades: Object.fromEntries(upgrades), contracts: Object.fromEntries(contracts),
+        money, upgrades: Object.fromEntries(upgrades), contracts: Object.fromEntries(contracts), finds: Object.fromEntries(finds),
       }));
     } catch {
       // Stockage bloqué ou plein : la progression vaut pour cette visite.
