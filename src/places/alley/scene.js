@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Builder, box, place, polygons, reveal, wallPanel } from '../../geometry.js';
 import { createRandom } from '../../random.js';
-import { AXIS, BLOCKS, EAST, FACADES, FACING, LINES, NORTH, PROPS, SOUTH, WEST, YARD } from './plan.js';
+import { FACING } from '../placement.js';
+import { ALONG, AXIS, BLOCKS, EAST, FACADES, LINES, NORTH, PROPS, SOUTH, WEST, YARD } from './plan.js';
 import { PROP_MODELS } from './props.js';
 
 const PLINTH = 0.35;
@@ -88,12 +89,12 @@ function addGround(put) {
 }
 
 function addFacade(put, { facing, line, from, to, height, wall, tint = 0xffffff, windows = [], doors = [], pipes = [], coolers = [], balconies = [], bars, corner }) {
-  const { angle, along } = FACING[facing];
+  const angle = FACING[facing];
   const width = to - from;
   const middle = (from + to) / 2;
   const root = facing === 'south' || facing === 'north' ? place(middle, 0, line, 0, angle) : place(line, 0, middle, 0, angle);
   const add = (material, geometry, matrix, color, shade) => put(material, geometry, root.clone().multiply(matrix), color, shade);
-  const local = (at) => (at - middle) * along;
+  const local = (at) => (at - middle) * ALONG[facing];
 
   const holes = [
     ...windows.map(({ at, y }) => ({ x: local(at), y, ...WINDOW })),

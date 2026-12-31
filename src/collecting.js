@@ -7,12 +7,17 @@ export class Collecting {
   task = 'litter'; // Voir contracts/tasks/index.js.
 
   /** `refreshShadows` : à appeler quand un détritus disparaît ou revient. `onDone(éléments)` : ils viennent d'être jetés. */
-  constructor({ scene, camera, world, hud, anisotropy, refreshShadows, onDone }) {
+  constructor({ camera, hud, anisotropy, equipment, refreshShadows, onDone }) {
     this.camera = camera;
     this.hud = hud;
     this.refreshShadows = refreshShadows;
     this.onDone = onDone;
-    this.litter = new Litter(scene, world, createLitterMaterial(anisotropy));
+    this.litter = new Litter(createLitterMaterial(anisotropy), () => equipment.stat('bagSize', BAG_SIZE));
+  }
+
+  /** Change de lieu, voir places/worlds.js. */
+  enter(world) {
+    this.litter.enter(world);
   }
 
   get done() {
@@ -46,9 +51,9 @@ export class Collecting {
 
   /** Guide vers les derniers détritus, ou vers une zone de déchets quand il faut vider le sac. */
   #finder() {
-    const { bag, onGround, bins } = this.litter;
+    const { bag, bagSize, onGround, bins } = this.litter;
     const to = (label, items) => ({ label, ...nearest(this.camera, items.map(({ position }) => position)) });
-    const canPick = onGround.length > 0 && bag.length < BAG_SIZE;
+    const canPick = onGround.length > 0 && bag.length < bagSize;
     if (canPick && onGround.length <= FINDER_FROM) return to('Détritus', onGround);
     return bag.length > 0 ? to('Zone de déchets', bins) : null;
   }

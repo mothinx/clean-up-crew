@@ -24,6 +24,10 @@ export class Builder {
     return [...this.#parts.keys()];
   }
 
+  has(material) {
+    return this.#parts.has(material);
+  }
+
   merge(material) {
     return mergeGeometries(this.#parts.get(material));
   }

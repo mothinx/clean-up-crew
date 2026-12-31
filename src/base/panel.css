@@ -1,0 +1,18 @@
+/* Dans la base, on n'a pas d'outil en main et rien à nettoyer. */
+#hud.at-base :is(#progress, #litter, #finder, #hint, #action, #stain-progress, #tools) { display: none; }
+
+#base-panel {
+  position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%);
+  width: min(680px, calc(100vw - 32px)); padding: 16px 20px; border-radius: 10px; background: #14202be6;
+}
+#base-panel h2 { margin: 0; font-size: 20px; }
+#base-panel p { margin: 4px 0 0; color: #d5dee5; }
+#base-panel .detail { color: #8df0cc; font-weight: 600; }
+#base-panel .warning { color: #ffd98a; }
+#base-panel .action { margin-top: 10px; font-weight: 700; color: #ffd34d; }
+#base-panel .action.blocked { color: #ffb4a8; }
+
+#base-goal {
+  position: absolute; left: 50%; top: 20px; transform: translateX(-50%);
+  padding: 8px 16px; border-radius: 8px; background: #14202bcc; white-space: nowrap;
+}

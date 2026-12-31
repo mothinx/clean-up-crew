@@ -33,13 +33,38 @@ const CEMENT = 0xc2c0b8;
 const ZINC = 0x7e8489;
 const DARK = 0x2c3034;
 
-export function createHouses(scene, anisotropy) {
+function createMaterials(anisotropy) {
+  const surface = (name, options) =>
+    new THREE.MeshStandardMaterial({ ...createSurface(name, anisotropy), vertexColors: true, roughness: 0.92, ...options });
+  return {
+    brick: surface('brick'),
+    greyBrick: surface('greyBrick'),
+    plaster: surface('plaster'),
+    roof: surface('roof', { roughness: 0.8 }),
+    stone: surface('stone'),
+    paint: surface('paint', { roughness: 0.5 }),
+    glass: new THREE.MeshStandardMaterial({
+      map: createInteriors(anisotropy),
+      roughness: 0.05,
+      metalness: 0.45,
+    }),
+    mask: new THREE.MeshBasicMaterial({
+      colorWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4,
+    }),
+  };
+}
+
+/** `houses` : maisons à construire. `materials` : ceux d'un premier appel, pour partager les textures. */
+export function createHouses(scene, anisotropy, { houses = HOUSES, materials = createMaterials(anisotropy) } = {}) {
   const builder = new Builder();
   const colliders = [];
   const proxies = [];
   let interior = 0;
 
-  for (const house of HOUSES) addHouse(house);
+  for (const house of houses) addHouse(house);
 
   function addHouse({ x, side, height, wall, tint = 0xffffff, roof, door, shutters, quoins, antenna }) {
     const { width, depth, z } = HOUSE;
@@ -318,28 +343,8 @@ export function createHouses(scene, anisotropy) {
     }
   }
 
-  const surface = (name, options) =>
-    new THREE.MeshStandardMaterial({ ...createSurface(name, anisotropy), vertexColors: true, roughness: 0.92, ...options });
-  const materials = {
-    brick: surface('brick'),
-    greyBrick: surface('greyBrick'),
-    plaster: surface('plaster'),
-    roof: surface('roof', { roughness: 0.8 }),
-    stone: surface('stone'),
-    paint: surface('paint', { roughness: 0.5 }),
-    glass: new THREE.MeshStandardMaterial({
-      map: createInteriors(anisotropy),
-      roughness: 0.05,
-      metalness: 0.45,
-    }),
-    mask: new THREE.MeshBasicMaterial({
-      colorWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -4,
-      polygonOffsetUnits: -4,
-    }),
-  };
   for (const [name, material] of Object.entries(materials)) {
+    if (!builder.has(name)) continue;
     const mesh = new THREE.Mesh(builder.merge(name), material);
     const isMask = name === 'mask';
     mesh.castShadow = mesh.receiveShadow = !isMask;
@@ -350,5 +355,5 @@ export function createHouses(scene, anisotropy) {
   }
 
   /** `target` n'est pas affiché : il sert seulement au lancer de rayon de l'outil. */
-  return { target: new THREE.Mesh(mergeGeometries(proxies)), colliders };
+  return { target: new THREE.Mesh(mergeGeometries(proxies)), colliders, materials };
 }

@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { createRandom } from './random.js';
-import { groundHeight } from './world.js';
 
 const COUNT = 320;
 const DROP = 0;
@@ -136,7 +135,7 @@ export class Effects {
   #z = new THREE.Vector3();
   #basis = new THREE.Matrix4();
 
-  constructor(scene) {
+  constructor() {
     this.particles = Array.from({ length: COUNT }, () => ({ kind: null, age: 0, life: 0, scale: 1, position: new THREE.Vector3(), velocity: new THREE.Vector3() }));
     const geometry = new THREE.BufferGeometry();
     const attribute = (name, size) => {
@@ -153,7 +152,6 @@ export class Effects {
     this.points.onBeforeRender = (renderer) => {
       this.points.material.uniforms.viewHeight.value = renderer.getDrawingBufferSize(size).y;
     };
-    scene.add(this.points);
 
     this.jet = new THREE.Mesh(jetGeometry(), new THREE.MeshBasicMaterial({
       map: jetTexture(), color: 0xe8f2f7, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -162,7 +160,12 @@ export class Effects {
     this.jet.frustumCulled = false;
     this.jet.renderOrder = 1;
     this.jet.visible = false;
-    scene.add(this.jet);
+  }
+
+  /** Change de lieu : les effets passent dans sa scène et retombent sur son sol. */
+  enter({ scene, groundHeight }) {
+    scene.add(this.points, this.jet);
+    this.groundHeight = groundHeight;
   }
 
   #emit(kind, origin, normal) {
@@ -187,7 +190,7 @@ export class Effects {
 
   /** `hit` : point touché, ou null si l'outil est utilisé dans le vide. `nozzle` : départ du jet, ou null. */
   use(dt, tool, camera, hit, nozzle) {
-    if (nozzle) this.#updateJet(dt, camera, hit, tool.reach, nozzle);
+    if (nozzle) this.#updateJet(dt, camera, hit, tool, nozzle);
     if (!hit) return;
     for (const name in tool.particles) {
       const kind = KINDS[name];
@@ -198,7 +201,7 @@ export class Effects {
     }
   }
 
-  #updateJet(dt, camera, hit, reach, nozzle) {
+  #updateJet(dt, camera, hit, { reach, width: scale }, nozzle) {
     const target = hit ? this.#target.copy(hit.point) : camera.localToWorld(this.#target.set(0, 0, -reach));
     this.#z.subVectors(target, nozzle);
     const length = this.#z.length();
@@ -209,7 +212,7 @@ export class Effects {
     this.#y.subVectors(camera.position, nozzle);
     this.#x.crossVectors(this.#y, this.#z).normalize();
     this.#y.crossVectors(this.#z, this.#x);
-    const width = Math.min(0.42, 0.1 + length * 0.05) * (0.94 + Math.random() * 0.12);
+    const width = scale * Math.min(0.42, 0.1 + length * 0.05) * (0.94 + Math.random() * 0.12);
     this.#basis.makeBasis(this.#x.multiplyScalar(width), this.#y, this.#z.multiplyScalar(length)).setPosition(nozzle);
     this.jet.matrix.copy(this.#basis);
     this.jet.matrixWorldNeedsUpdate = true;
@@ -241,7 +244,7 @@ export class Effects {
       velocity.multiplyScalar(Math.exp(-kind.drag * dt));
       velocity.y -= kind.gravity * dt;
       position.addScaledVector(velocity, dt);
-      const floor = groundHeight(position.z) + 0.01;
+      const floor = this.groundHeight(position.x, position.z) + 0.01;
       if (position.y < floor) {
         // Petit rebond, puis la particule s'arrête au sol.
         position.y = floor;

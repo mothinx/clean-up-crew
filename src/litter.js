@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BIN_OFFSETS, HINGE, LITTER_MODELS, createContactShadowMaterial, createLid, createZone, createZoneHitbox } from './litterModels.js';
 import { findTarget } from './litterRules.js';
-import { ZONES, ZONE_SIZE } from './wasteZones.js';
-import { groundHeight } from './world.js';
+import { ZONE_SIZE } from './wasteZones.js';
 
+/** Contenance du sac sans upgrade. */
 export const BAG_SIZE = 5;
 const REACH = 3.2;
 const FLIGHT_SECONDS = 0.35;
@@ -33,23 +33,37 @@ export class Litter {
   #position = new THREE.Vector3();
   #scale = new THREE.Vector3();
   #direction = new THREE.Vector3();
+  #getBagSize;
+  #material;
+  #zones = new Map(); // Bacs et couvercles de chaque scène déjà visitée.
 
-  constructor(scene, world, material) {
+  constructor(material, getBagSize = () => BAG_SIZE) {
+    this.#getBagSize = getBagSize;
     this.bag = [];
     this.items = [];
-    this.colliders = world.colliders;
-    this.#addZones(scene, world, material);
-    this.#createMeshes(scene, material);
+    this.#material = material;
+    this.#createMeshes(material);
   }
 
-  #addZones(scene, world, material) {
-    this.bins = [];
+  /** Change de lieu : les détritus passent dans sa scène, avec ses obstacles et ses zones de déchets. */
+  enter(world) {
+    const { scene, colliders, groundHeight } = world;
+    this.colliders = colliders;
+    this.groundHeight = groundHeight;
+    if (!this.#zones.has(scene)) this.#zones.set(scene, this.#addZones(world));
+    Object.assign(this, this.#zones.get(scene));
+    scene.add(this.mesh, this.shadows);
+  }
+
+  #addZones({ scene, meshes, colliders, groundHeight, wasteZones }) {
+    const material = this.#material;
+    const bins = [];
     const hitboxes = [];
-    const geometries = ZONES.map(({ x, z, angle }) => {
-      const matrix = new THREE.Matrix4().makeRotationY(angle).setPosition(x, groundHeight(z), z);
+    const geometries = wasteZones.map(({ x, z, angle }) => {
+      const matrix = new THREE.Matrix4().makeRotationY(angle).setPosition(x, groundHeight(x, z), z);
       const point = (px, py, pz) => new THREE.Vector3(px, py, pz).applyMatrix4(matrix);
       for (const offset of BIN_OFFSETS) {
-        this.bins.push({
+        bins.push({
           position: point(offset, 0.85, 1.2), // Devant le bac, hors de l'obstacle.
           radius: 0.65,
           mouth: point(offset, 1.05, 0.58),
@@ -59,20 +73,21 @@ export class Litter {
         });
       }
       const box = new THREE.Box3().setFromPoints([point(-ZONE_SIZE.width / 2 + 0.05, 0, 0), point(ZONE_SIZE.width / 2 - 0.05, 0, 1.15)]);
-      world.colliders.push({ minX: box.min.x, maxX: box.max.x, minZ: box.min.z, maxZ: box.max.z });
+      colliders.push({ minX: box.min.x, maxX: box.max.x, minZ: box.min.z, maxZ: box.max.z });
       hitboxes.push(createZoneHitbox().applyMatrix4(matrix));
       return createZone().applyMatrix4(matrix);
     });
     const zones = new THREE.Mesh(mergeGeometries(geometries), material);
     zones.castShadow = zones.receiveShadow = true;
-    world.meshes.push(new THREE.Mesh(mergeGeometries(hitboxes), material)); // Le jet d'eau s'arrête dessus. Jamais affiché.
-    this.lids = new THREE.InstancedMesh(createLid(), material, this.bins.length);
-    this.lids.castShadow = this.lids.receiveShadow = true;
-    this.bins.forEach((bin, index) => this.lids.setMatrixAt(index, bin.hinge));
-    scene.add(zones, this.lids);
+    meshes.push(new THREE.Mesh(mergeGeometries(hitboxes), material)); // Le jet d'eau s'arrête dessus. Jamais affiché.
+    const lids = new THREE.InstancedMesh(createLid(), material, bins.length);
+    lids.castShadow = lids.receiveShadow = true;
+    bins.forEach((bin, index) => lids.setMatrixAt(index, bin.hinge));
+    scene.add(zones, lids);
+    return { bins, lids };
   }
 
-  #createMeshes(scene, material) {
+  #createMeshes(material) {
     const models = Object.fromEntries(Object.entries(LITTER_MODELS).map(([type, build]) => [type, build()]));
     const vertices = Object.values(models).reduce((sum, { attributes }) => sum + attributes.position.count, 0);
     this.mesh = new THREE.BatchedMesh(MAX_ITEMS, vertices, 0, material);
@@ -86,7 +101,6 @@ export class Litter {
       geometry.computeBoundingBox();
       this.models[type] = { geometryId: this.mesh.addGeometry(geometry), size: geometry.boundingBox.getSize(new THREE.Vector3()) };
     }
-    scene.add(this.mesh, this.shadows);
   }
 
   /** Remplace tous les détritus. `definitions` : [type, x, z], voir src/contracts/. */
@@ -95,7 +109,7 @@ export class Litter {
     this.items = definitions.map((definition, index) => {
       const [type, x, z] = definition;
       const { geometryId, size } = this.models[type];
-      const ground = new THREE.Vector3(x, groundHeight(z), z);
+      const ground = new THREE.Vector3(x, this.groundHeight(x, z), z);
       const rotation = new THREE.Quaternion().setFromAxisAngle(UP, index * 2.4);
       return {
         definition,
@@ -115,6 +129,7 @@ export class Litter {
     this.reset();
   }
 
+  get bagSize() { return this.#getBagSize(); }
   get total() { return this.items.length; }
   get left() { return this.items.filter(({ state }) => state !== 'thrown').length; }
   get onGround() { return this.items.filter(({ state }) => state === 'ground'); }
@@ -124,7 +139,7 @@ export class Litter {
     camera.getWorldDirection(this.#direction);
     const target = findTarget(camera.position, this.#direction, [...this.onGround, ...this.bins], REACH, this.colliders);
     if (!target) return null;
-    if (target.type) return { action: this.bag.length < BAG_SIZE ? 'pick' : 'full', item: target };
+    if (target.type) return { action: this.bag.length < this.bagSize ? 'pick' : 'full', item: target };
     return { action: this.bag.length ? 'throw' : 'empty', bin: target };
   }
 

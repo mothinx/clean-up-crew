@@ -20,13 +20,8 @@ export const ZONES = [
   { x: EAST, z: AXIS, angle: -Math.PI / 2 },
 ];
 
-// Direction vers laquelle une façade est tournée. `along` : sens de la coordonnée le long du mur, vu de face.
-export const FACING = {
-  south: { angle: 0, along: 1 },
-  north: { angle: Math.PI, along: -1 },
-  east: { angle: Math.PI / 2, along: -1 },
-  west: { angle: -Math.PI / 2, along: 1 },
-};
+/** Sens de la coordonnée le long d'une façade vue de face, selon la direction vers laquelle elle est tournée. */
+export const ALONG = { south: 1, north: -1, east: -1, west: 1 };
 
 const GROUND_FLOOR = 1.95;
 const FIRST = 4.4;

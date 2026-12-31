@@ -1,26 +1,37 @@
 import * as THREE from 'three';
 import { Sounds } from './audio.js';
+import { Base } from './base/base.js';
 import { Cleaning } from './cleaning.js';
 import { Collecting } from './collecting.js';
-import { findContract } from './contracts/index.js';
+import { CONTRACTS, findContract } from './contracts/index.js';
 import { Job } from './contracts/job.js';
-import { createContractMenu } from './contracts/menu.js';
 import { createPaySummary } from './contracts/summary.js';
 import { loadTasks } from './contracts/tasks/index.js';
+import { fadeIn } from './fade.js';
 import { Hud, formatTime } from './hud.js';
 import { Input } from './input.js';
 import { MoneyDisplay } from './money.js';
+import { placeOf } from './places/index.js';
+import { Worlds } from './places/worlds.js';
 import { Player } from './player.js';
 import { Progress } from './progress.js';
-import { createSkyline } from './skyline.js';
 import { TOOLS } from './tools/index.js';
+import { Equipment } from './upgrades/equipment.js';
 import { createVolumeControl } from './volume.js';
-import { createWorld } from './world.js';
 
 const params = new URLSearchParams(location.search);
 const measuring = params.has('perf'); // ?perf : mesure de performance, voir perf.js
 
-const hud = new Hud({ onButton: () => (state === 'won' ? showBase() : play()), onQuit: () => showBase() });
+const hud = new Hud({
+  onButton: () => {
+    if (state === 'won') showBase();
+    play();
+  },
+  onQuit: () => {
+    showBase();
+    play();
+  },
+});
 const canvas = document.getElementById('game');
 const sounds = new Sounds(TOOLS.map(({ sound }) => sound));
 createVolumeControl(sounds);
@@ -36,90 +47,109 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.autoClear = false;
 
-const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(75, 1, 0.05, 500);
 camera.rotation.order = 'YXZ';
-scene.add(camera);
 
 const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-const world = createWorld(scene, anisotropy);
-const player = new Player(camera, world.colliders);
-// La mesure de performance ne touche pas à la sauvegarde.
+const worlds = new Worlds(anisotropy);
+const { city } = worlds;
+const player = new Player(camera, city);
+// La mesure ignore la sauvegarde : des outils améliorés la fausseraient.
 const progress = measuring ? new Progress(null) : new Progress();
+const equipment = new Equipment(TOOLS, (id) => progress.upgradeLevel(id));
 const moneyDisplay = new MoneyDisplay(progress);
 const job = new Job(progress);
 job.onComplete(({ pay }) => moneyDisplay.showGain(pay));
 const collecting = new Collecting({
-  scene, camera, world, hud, anisotropy,
+  camera, hud, anisotropy, equipment,
   refreshShadows: () => { renderer.shadowMap.needsUpdate = true; },
   onDone: (elements) => job.complete('litter', elements),
 });
-createSkyline(scene, anisotropy);
 const cleaning = new Cleaning({
-  scene, camera, world, hud, player, sounds,
+  camera, hud, player, equipment, sounds,
   onDone: (elements) => job.complete('stains', elements),
 });
 
-// Une fonctionnalité du jeu : reset() en début de contrat, update(dt, input) quand on joue et, au besoin,
-// animate(dt) hors pause et stop() quand la partie s'arrête. Un système qui fait le travail d'un contrat
+const base = new Base({
+  camera, city: city.scene, skyline: worlds.skyline, materials: city.materials, anisotropy, progress,
+  accept: (contract) => startContract(contract),
+});
+
+// Une fonctionnalité du jeu : reset() en arrivant dans un lieu, update(dt, input) quand on joue et, au besoin,
+// enter(lieu) avant ce reset(), animate(dt) hors pause, stop() quand la partie s'arrête, leave() quand on quitte
+// le lieu, interact(), selectTool(index) et cycleTool(pas) pour les touches. Un système qui fait le travail d'un contrat
 // a aussi `task`, load(éléments) et `done`, vrai quand tout est fini : voir contracts/tasks/index.js.
 // Le joueur passe en premier : la visée des autres dépend de sa position.
-const systems = [
+const workSystems = [
   player,
   cleaning,
   collecting,
   job,
 ];
 
+// Un lieu : { scene, colliders, start: { x, z, yaw }, systems, hands }. `hands` est l'outil en main, s'il y en a un.
+// Ceux des contrats ont aussi ce que décrit places/index.js. Seul le lieu où l'on est calcule et s'affiche.
+const home = { ...base.place, systems: [player, base] };
+const workplace = (contract) => ({ ...worlds.of(contract), hands: cleaning.toolView, systems: workSystems });
+let place = home;
+
 // La ville ne bouge pas : on ne recalcule les ombres que si un détritus disparaît ou revient.
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 
-let state = 'base'; // base (entre deux contrats), playing, paused, won
-let accepted = null; // Contrat choisi, qui commence dès que la souris est capturée.
+let state = 'menu'; // menu, playing, paused, won
 
 const input = new Input({
   active: () => state === 'playing' && !measuring,
   onLook: (dx, dy) => player.look(dx, dy),
   onCrouch: () => player.crouch.toggle(),
   onJump: () => player.jump.press(),
-  onSelectTool: (index) => cleaning.selectTool(index),
-  onCycleTool: (step) => cleaning.cycleTool(step),
-  onInteract: () => collecting.interact(),
+  onSelectTool: (index) => tellSystems('selectTool', index),
+  onCycleTool: (step) => tellSystems('cycleTool', step),
+  onInteract: () => tellSystems('interact'),
 });
 
-function startContract(contract) {
-  loadTasks(contract, systems);
-  job.contract = contract;
-  reset();
+/** Appelle `action` sur les fonctionnalités du lieu qui la proposent. */
+function tellSystems(action, ...values) {
+  for (const system of place.systems) system[action]?.(...values);
 }
 
-function reset() {
-  for (const system of systems) system.reset();
+/** Change de lieu. `contract` : le travail à y faire, s'il y en a un. */
+function goTo(next, contract) {
+  tellSystems('leave');
+  place = next;
+  tellSystems('enter', place);
+  if (contract) {
+    loadTasks(contract, place.systems);
+    job.contract = contract;
+  }
+  reset();
+  renderer.shadowMap.needsUpdate = true;
+  fadeIn();
 }
+
+const startContract = (contract) => goTo(workplace(contract), contract);
+
+const reset = () => tellSystems('reset');
 
 /** Fin ou pause de la partie : plus aucune touche ni aucun effet en cours. */
 function stopPlaying(nextState) {
   state = nextState;
   input.release();
-  for (const system of systems) system.stop?.();
+  tellSystems('stop');
   sounds.setPlaying(false);
 }
 
 /** Entre deux contrats : au démarrage, après la paie et quand le joueur quitte un contrat. */
 function showBase() {
-  state = 'base';
+  goTo(home);
+  state = 'menu';
   hud.showMenu({
     title: 'Clean Up Crew',
-    text: 'Choisissez un contrat. Chaque tache nettoyée et chaque détritus jeté rapporte de l’argent.',
-    content: createContractMenu(progress, accept),
+    text: 'Choisissez un contrat sur la porte du van, nettoyez le quartier, puis dépensez votre paie dans le magasin d’équipement.',
+    button: 'Jouer',
     controls: true,
   });
-}
-
-function accept(contract) {
-  accepted = contract;
-  play();
 }
 
 async function play() {
@@ -134,14 +164,21 @@ async function play() {
 
 document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement === canvas) {
-    if (accepted) startContract(accepted);
-    accepted = null;
     state = 'playing';
     sounds.setPlaying(true);
     hud.showGame();
   } else if (state === 'playing') {
     stopPlaying('paused');
-    hud.showMenu({ title: 'Pause', text: 'Il reste du nettoyage à faire. L’argent déjà gagné est à vous, même si vous quittez le contrat.', button: 'Reprendre', controls: true, quit: true });
+    const working = place !== home;
+    hud.showMenu({
+      title: 'Pause',
+      text: working
+        ? 'Il reste du nettoyage à faire. L’argent déjà gagné est à vous, même si vous quittez le contrat.'
+        : 'Votre argent et votre matériel sont sauvegardés.',
+      button: 'Reprendre',
+      controls: true,
+      quit: working,
+    });
   }
 });
 
@@ -153,13 +190,15 @@ function win() {
     title: 'Contrat terminé !',
     text: `${result.contract.title}, en ${formatTime(result.seconds)}.`,
     content: createPaySummary(result, progress.money),
-    button: 'Retour aux contrats',
+    button: 'Retour au van',
   });
 }
 
 function updateGame(dt) {
+  const { systems } = place;
   for (const system of systems) system.update(dt, input);
-  if (systems.every(({ done }) => done !== false)) win();
+  // Un lieu sans objectif, comme la base, ne se termine pas.
+  if (systems.some(({ done }) => done) && systems.every(({ done }) => done !== false)) win();
 }
 
 function resize() {
@@ -171,8 +210,12 @@ function resize() {
 }
 addEventListener('resize', resize);
 resize();
-player.reset();
 showBase();
+// Prépare les shaders du quartier pendant le menu : le premier contrat démarre sans à-coup.
+if (!measuring) {
+  for (const system of [cleaning, collecting]) system.enter(city);
+  renderer.compileAsync(city.scene, camera);
+}
 
 let previous = performance.now();
 function frame(now) {
@@ -181,21 +224,22 @@ function frame(now) {
   previous = now;
 
   if (state === 'playing') updateGame(dt);
-  if (state !== 'paused') {
-    for (const system of systems) system.animate?.(dt);
-  }
+  if (state !== 'paused') tellSystems('animate', dt);
 
   renderer.clear();
-  renderer.render(scene, camera);
-  if (state === 'playing' || state === 'paused') {
+  renderer.render(place.scene, camera);
+  if (place.hands && (state === 'playing' || state === 'paused')) {
     renderer.clearDepth();
-    renderer.render(cleaning.toolView.scene, cleaning.toolView.camera);
+    renderer.render(place.hands.scene, place.hands.camera);
   }
 }
 
 if (measuring) {
   import('./perf.js').then(({ runPerf }) => {
-    startContract(findContract('moyen'));
+    // ?perf&lieu=id mesure un autre lieu que le quartier (voir places/index.js), et lieu=base la base.
+    const where = params.get('lieu') ?? 'quartier';
+    if (where === 'quartier') startContract(findContract('moyen'));
+    else if (where !== 'base') startContract(CONTRACTS.find((contract) => placeOf(contract).id === where));
     state = 'playing';
     hud.showGame();
     return runPerf({ renderer, frame, camera, input, reset }, params.get('perf'));
@@ -211,5 +255,10 @@ if (measuring) {
 
 // Accès pour les tests automatiques, absent du jeu publié.
 if (import.meta.env.MODE !== 'production') {
-  window.__game = { THREE, renderer, scene, camera, litter: collecting.litter, world, sounds, progress, cleaning, player, accept, state: () => state };
+  window.__game = {
+    THREE, renderer, camera, progress, litter: collecting.litter,
+    get scene() { return place.scene; },
+    get world() { return place; },
+    cleaning, player, sounds, base, startContract, showBase, state: () => state,
+  };
 }

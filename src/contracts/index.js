@@ -1,16 +1,21 @@
+import { alley } from './alley.js';
 import { easy } from './easy.js';
 import { hard } from './hard.js';
 import { medium } from './medium.js';
+import { park } from './park.js';
 
 /**
- * Contrats, dans l'ordre où le joueur les voit. Aucun affichage ici : l'écran qui les propose est à part (menu.js).
+ * Contrats, dans l'ordre où le joueur les voit. Aucun affichage ici : le tableau du van les propose (base/contractDoor.js).
  * id : écrit dans la sauvegarde du joueur, à ne jamais changer. bonus : prime de fin, en euros.
+ * place : id du lieu, voir ../places/index.js. Sans ce champ, le contrat se passe dans le quartier.
  * requires : conditions pour l'ouvrir, voir requirements.js. Vide : ouvert dès le début.
  * tasks : le travail demandé, { sorte: éléments }. Sortes possibles : tasks/index.js. Une seule peut suffire.
  */
 export const CONTRACTS = [
   easy,
   medium,
+  alley,
+  park,
   hard,
 ];
 

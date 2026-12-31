@@ -3,35 +3,38 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import { LITTER_PAY, STAIN_PAY } from '../src/balance.js';
 import { BONUSES } from '../src/contracts/bonuses.js';
-import { CONTRACTS, isUnlocked, missingRequirements } from '../src/contracts/index.js';
+import { CONTRACTS, findContract, isUnlocked, missingRequirements } from '../src/contracts/index.js';
 import { Job } from '../src/contracts/job.js';
 import { contractPay } from '../src/contracts/pay.js';
 import { TASKS, loadTasks } from '../src/contracts/tasks/index.js';
-import { HOUSES } from '../src/houses.js';
 import { LITTER_TYPES, Litter, MAX_ITEMS } from '../src/litter.js';
+import { PLACES, placeOf } from '../src/places/index.js';
 import { Progress } from '../src/progress.js';
 import { STAIN_TYPES } from '../src/stains.js';
-import { buildStreet } from '../src/street.js';
-import { HALF_LENGTH, HALF_WIDTH, HOUSE, STREET_LAYOUT } from '../src/world.js';
 
-const [easy, medium, hard] = CONTRACTS;
+const [easy, medium, hard] = ['facile', 'moyen', 'difficile'].map(findContract);
 
-// Tout ce qui bloque le joueur : rue, maisons et zones de déchets.
-const world = { colliders: buildStreet(STREET_LAYOUT).colliders, meshes: [] };
-new Litter(new THREE.Scene(), world, new THREE.MeshStandardMaterial());
-for (const { x, side } of HOUSES) {
-  const z = side * HOUSE.z;
-  world.colliders.push({ minX: x - HOUSE.width / 2, maxX: x + HOUSE.width / 2, minZ: z - HOUSE.depth / 2, maxZ: z + HOUSE.depth / 2 });
-}
-const obstacleNear = (x, z, margin) =>
-  world.colliders.some((b) => x > b.minX - margin && x < b.maxX + margin && z > b.minZ - margin && z < b.maxZ + margin);
+// Tout ce qui bloque le joueur dans chaque lieu, zones de déchets comprises.
+const obstacles = new Map(PLACES.map((place) => {
+  const { colliders } = place.shape();
+  new Litter(new THREE.MeshStandardMaterial()).enter({ ...place, scene: new THREE.Scene(), colliders, meshes: [] });
+  return [place, colliders];
+}));
+const near = (colliders) => (x, z, margin) =>
+  colliders.some((b) => x > b.minX - margin && x < b.maxX + margin && z > b.minZ - margin && z < b.maxZ + margin);
 
-for (const { id, tasks: { stains = [], litter = [] } } of CONTRACTS) {
+for (const contract of CONTRACTS) {
+  const { id } = contract;
+  const place = placeOf(contract);
+  const { halfLength, halfWidth } = place.bounds;
+  const obstacleNear = near(obstacles.get(place));
+
+  const { stains = [], litter = [] } = contract.tasks;
   test(`contrat ${id} : chaque détritus existe et peut être ramassé`, () => {
     assert.ok(litter.length <= MAX_ITEMS);
     for (const [type, x, z] of litter) {
       assert.ok(type in LITTER_TYPES, type);
-      assert.ok(Math.abs(x) < HALF_LENGTH - 0.5 && Math.abs(z) < HALF_WIDTH - 0.5, `${type} ${x} ${z}`);
+      assert.ok(Math.abs(x) < halfLength - 0.5 && Math.abs(z) < halfWidth - 0.5, `${type} ${x} ${z}`);
       assert.ok(!obstacleNear(x, z, 0.1), `${type} ${x} ${z}`);
     }
   });
@@ -64,11 +67,12 @@ test('chaque montant est un nombre entier d’euros, pour chaque sorte existante
 
 test('terminer un contrat ouvre le suivant', () => {
   const progress = new Progress(null);
-  assert.deepEqual(CONTRACTS.map((contract) => isUnlocked(contract, progress)), [true, false, false]);
+  const open = () => [easy, medium, hard].map((contract) => isUnlocked(contract, progress));
+  assert.deepEqual(open(), [true, false, false]);
   assert.equal(missingRequirements(hard, progress).length, 1);
   assert.ok(missingRequirements(hard, progress)[0].includes(medium.title));
   progress.completeContract(easy.id, 0);
-  assert.deepEqual(CONTRACTS.map((contract) => isUnlocked(contract, progress)), [true, true, false]);
+  assert.deepEqual(open(), [true, true, false]);
   assert.deepEqual(missingRequirements(medium, progress), []);
 });
 
@@ -95,7 +99,7 @@ test('un contrat fini verse exactement la paie annoncée, une prime comprise', (
     [`${easy.tasks.stains.length} taches nettoyées`, `${easy.tasks.litter.length} détritus jetés`, 'Prime de fin de contrat']);
   assert.deepEqual(results, [first]);
   assert.equal(first.seconds, 2);
-  assert.deepEqual(first.unlocked, [medium]);
+  assert.ok(first.unlocked.includes(medium) && !first.unlocked.includes(hard));
 
   const again = play(easy);
   assert.deepEqual(again.unlocked, []);

@@ -1,5 +1,5 @@
 import { floor, onFacade } from '../places/alley/placement.js';
-import { tag } from './placement.js';
+import { tag } from '../places/placement.js';
 import { completed } from './requirements.js';
 
 /** La ruelle derrière un restaurant : murs tagués, cour de livraison et sol encombré. */
