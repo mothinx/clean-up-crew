@@ -89,6 +89,7 @@ test('terminer un contrat ouvre le suivant', () => {
 });
 
 test('un contrat fini verse exactement la paie annoncée, une prime comprise', () => {
+  const plain = { ...easy, wishes: [] }; // Sans pourboire : voir tips.test.js.
   const progress = new Progress(null);
   const gains = [];
   const results = [];
@@ -103,7 +104,7 @@ test('un contrat fini verse exactement la paie annoncée, une prime comprise', (
     return job.finish();
   };
 
-  const first = play(easy);
+  const first = play(plain);
   assert.equal(first.total, contractPay(easy));
   assert.equal(progress.money, contractPay(easy));
   assert.equal(gains.reduce((sum, gain) => sum + gain), contractPay(easy) - easy.bonus);
@@ -112,9 +113,11 @@ test('un contrat fini verse exactement la paie annoncée, une prime comprise', (
   assert.deepEqual(results, [first]);
   assert.equal(first.seconds, 2);
   assert.ok(first.unlocked.includes(medium) && !first.unlocked.includes(hard));
+  assert.equal(first.thanks, easy.thanks);
 
-  const again = play(easy);
+  const again = play(plain);
   assert.deepEqual(again.unlocked, []);
+  assert.equal(again.thanks, easy.visits[0].thanks);
   assert.equal(progress.money, 2 * first.total);
 });
 

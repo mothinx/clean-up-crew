@@ -1,12 +1,18 @@
+import { bakery } from './bakery.js';
 import { easy } from './easy.js';
+import { filming } from './filming.js';
 import { gasStation } from './gasStation.js';
 import { hard } from './hard.js';
 import { medium } from './medium.js';
 import { park } from './park.js';
+import { retiree } from './retiree.js';
 
 /**
  * Contrats, dans l'ordre où le joueur les voit. Aucun affichage ici : le tableau du van les propose (base/contractDoor.js).
  * id : écrit dans la sauvegarde du joueur, à ne jamais changer. bonus : prime de fin, en euros.
+ * message : ce que le client demande. thanks : ce qu'il dit avec la paie.
+ * visits (facultatif) : ce qu'il dit les fois suivantes, voir visits.js.
+ * wishes (facultatif) : ses petites demandes, payées en pourboires, voir ../tips/index.js.
  * place : id du lieu, voir ../places/index.js. Sans ce champ, le contrat se passe dans le quartier.
  * requires : conditions pour l'ouvrir, voir requirements.js. Vide : ouvert dès le début.
  * tasks : le travail demandé, { sorte: éléments }. Sortes possibles : tasks/index.js. Une seule peut suffire.
@@ -14,7 +20,10 @@ import { park } from './park.js';
  */
 export const CONTRACTS = [
   easy,
+  bakery,
+  retiree,
   medium,
+  filming,
   park,
   gasStation,
   hard,

@@ -1,0 +1,8 @@
+#wishes {
+  position: absolute; top: 80px; right: 20px; width: 250px;
+  padding: 10px 14px; border-radius: 8px; background: #14202bcc; font-weight: 600;
+}
+#wishes ul { margin: 4px 0 0; padding: 0; list-style: none; font-size: 14px; font-weight: 400; }
+#wishes li { padding-left: 18px; text-indent: -18px; }
+#wishes li::before { content: '♥'; display: inline-block; width: 18px; color: #ff9db0; text-indent: 0; }
+#wishes strong { color: #ffd34d; white-space: nowrap; }

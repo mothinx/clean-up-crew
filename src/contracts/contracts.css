@@ -3,7 +3,7 @@
 .panel cite { display: block; margin-top: 6px; color: #a9b8c4; font-size: 14px; font-style: normal; }
 
 #pay { width: 100%; margin: 20px 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-#pay th { padding: 6px 0; font-weight: 400; text-align: left; }
+#pay th { padding: 6px 16px 6px 0; font-weight: 400; text-align: left; }
 #pay td { text-align: right; }
 #pay .total { border-top: 1px solid #ffffff40; color: #ffd34d; font-size: 20px; }
 #pay .total th { font-weight: 700; }
