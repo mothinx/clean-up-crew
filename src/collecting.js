@@ -4,11 +4,12 @@ import { createLitterMaterial } from './litterModels.js';
 
 /** Ramasser les détritus et les jeter : relie les objets (litter.js) au joueur et à l'affichage. */
 export class Collecting {
-  /** `refreshShadows` : à appeler quand un détritus disparaît ou revient. */
-  constructor({ scene, camera, world, hud, anisotropy, refreshShadows }) {
+  /** `refreshShadows` : à appeler quand un détritus disparaît ou revient. `onThrown(nombre)` : le sac vient d'être vidé. */
+  constructor({ scene, camera, world, hud, anisotropy, refreshShadows, onThrown }) {
     this.camera = camera;
     this.hud = hud;
     this.refreshShadows = refreshShadows;
+    this.onThrown = onThrown;
     this.litter = new Litter(scene, world, createLitterMaterial(anisotropy));
   }
 
@@ -17,7 +18,13 @@ export class Collecting {
   }
 
   interact() {
-    this.litter.interact(this.camera);
+    const carried = this.litter.bag.length;
+    if (this.litter.interact(this.camera) === 'throw') this.onThrown(carried);
+  }
+
+  /** Remplace les détritus par ceux du contrat. */
+  load(contract) {
+    this.litter.load(contract.litter);
   }
 
   reset() {
