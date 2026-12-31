@@ -92,5 +92,6 @@ export const washer = {
   rate: 1500,
   slowRate: 230,
   particles: { spray: 170, mist: 30 },
+  sound: { url: new URL('../sounds/washer.mp3', import.meta.url), level: 0.5, inAir: true },
   build,
 };

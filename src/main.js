@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Sounds } from './audio.js';
 import { Cleaning } from './cleaning.js';
 import { Collecting } from './collecting.js';
 import { Hud } from './hud.js';
@@ -8,10 +9,13 @@ import { Progress } from './progress.js';
 import { createSkyline } from './skyline.js';
 import { TOOLS } from './tools/index.js';
 import { Equipment } from './upgrades/equipment.js';
+import { createVolumeControl } from './volume.js';
 import { createWorld } from './world.js';
 
 const hud = new Hud(() => play());
 const canvas = document.getElementById('game');
+const sounds = new Sounds(TOOLS.map(({ sound }) => sound));
+createVolumeControl(sounds);
 
 let renderer;
 try {
@@ -39,7 +43,7 @@ const collecting = new Collecting({
   refreshShadows: () => { renderer.shadowMap.needsUpdate = true; },
 });
 createSkyline(scene, anisotropy);
-const cleaning = new Cleaning({ scene, camera, world, hud, player, equipment });
+const cleaning = new Cleaning({ scene, camera, world, hud, player, sounds, equipment });
 
 // Une fonctionnalité du jeu : reset() en début de partie, update(dt, input) quand on joue et, au besoin,
 // animate(dt) hors pause, stop() quand la partie s'arrête, done quand son objectif est atteint.
@@ -80,9 +84,11 @@ function stopPlaying(nextState) {
   state = nextState;
   input.release();
   for (const system of systems) system.stop?.();
+  sounds.setPlaying(false);
 }
 
 async function play() {
+  sounds.start();
   try {
     await canvas.requestPointerLock();
   } catch {
@@ -95,6 +101,7 @@ document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement === canvas) {
     if (state === 'won') reset();
     state = 'playing';
+    sounds.setPlaying(true);
     hud.showGame();
   } else if (state === 'playing') {
     stopPlaying('paused');
@@ -162,4 +169,5 @@ if (measuring) {
 // Accès pour les tests automatiques, absent du jeu publié.
 if (import.meta.env.MODE !== 'production') {
   window.__game = { THREE, renderer, scene, camera, progress, stains: cleaning.stains, litter: collecting.litter, world, state: () => state };
+  window.__game = { THREE, renderer, scene, camera, stains: cleaning.stains, litter: collecting.litter, world, sounds, state: () => state };
 }
