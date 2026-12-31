@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { createRandom } from './random.js';
-import { groundHeight } from './world.js';
 
 const COUNT = 320;
 const DROP = 0;
@@ -136,7 +135,7 @@ export class Effects {
   #z = new THREE.Vector3();
   #basis = new THREE.Matrix4();
 
-  constructor(scene) {
+  constructor() {
     this.particles = Array.from({ length: COUNT }, () => ({ kind: null, age: 0, life: 0, scale: 1, position: new THREE.Vector3(), velocity: new THREE.Vector3() }));
     const geometry = new THREE.BufferGeometry();
     const attribute = (name, size) => {
@@ -153,7 +152,6 @@ export class Effects {
     this.points.onBeforeRender = (renderer) => {
       this.points.material.uniforms.viewHeight.value = renderer.getDrawingBufferSize(size).y;
     };
-    scene.add(this.points);
 
     this.jet = new THREE.Mesh(jetGeometry(), new THREE.MeshBasicMaterial({
       map: jetTexture(), color: 0xe8f2f7, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -162,7 +160,12 @@ export class Effects {
     this.jet.frustumCulled = false;
     this.jet.renderOrder = 1;
     this.jet.visible = false;
-    scene.add(this.jet);
+  }
+
+  /** Change de lieu : les effets passent dans sa scène et retombent sur son sol. */
+  enter({ scene, groundHeight }) {
+    scene.add(this.points, this.jet);
+    this.groundHeight = groundHeight;
   }
 
   #emit(kind, origin, normal) {
@@ -241,7 +244,7 @@ export class Effects {
       velocity.multiplyScalar(Math.exp(-kind.drag * dt));
       velocity.y -= kind.gravity * dt;
       position.addScaledVector(velocity, dt);
-      const floor = groundHeight(position.z) + 0.01;
+      const floor = this.groundHeight(position.x, position.z) + 0.01;
       if (position.y < floor) {
         // Petit rebond, puis la particule s'arrête au sol.
         position.y = floor;

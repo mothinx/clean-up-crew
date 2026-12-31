@@ -382,15 +382,16 @@ export function createStreet(scene, layout, anisotropy, materials = createMateri
   return { meshes, colliders, materials };
 }
 
-/** Ciel nuageux, qui éclaire aussi les reflets, et soleil voilé. */
-export function createDaylight(scene) {
-  const sky = createSkyTexture(HORIZON);
+/** Ciel nuageux, qui éclaire aussi les reflets, et soleil voilé. `city` : scène dont on réutilise l'image du ciel. */
+export function createDaylight(scene, city) {
+  const sky = city?.background ?? createSkyTexture(HORIZON);
   scene.background = sky;
   scene.environment = sky;
   scene.environmentIntensity = 0.55;
   scene.fog = new THREE.Fog(HORIZON, 30, 340);
   scene.add(new THREE.HemisphereLight(0xdfe6ec, 0x6d6a64, 1.15));
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.5);
+  sun.name = 'sun';
   sun.position.set(-14, 26, 12);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);

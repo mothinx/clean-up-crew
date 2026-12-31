@@ -1,14 +1,13 @@
-// Pour décrire les taches d'un contrat : posées au sol ou contre un mur du quartier.
+// Pour décrire les taches d'un contrat dans le quartier : posées au sol ou contre un de ses murs.
+import { floorOn, onWall } from '../places/placement.js';
 import { HALF_LENGTH, HALF_WIDTH, HOUSE, groundHeight } from '../world.js';
 
-// Direction vers laquelle un mur est tourné.
-const FACING = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 };
+export { tag } from '../places/placement.js';
+
 const FRONT = HOUSE.z - HOUSE.depth / 2;
 const SIDE = HOUSE.width / 2;
 
-const onWall = (type, facing, x, y, z, size, tag) => ({ type, size, position: [x, y, z], angle: FACING[facing], tag });
-
-export const floor = (type, x, z, size) => ({ type, size, position: [x, groundHeight(z), z], floor: true });
+export const floor = floorOn((x, z) => groundHeight(z));
 
 /** Façade d'une maison, côté rue. `row` : 'north' (z négatif) ou 'south' (z positif), la rangée de la maison. */
 export const onFront = (type, row, x, y, size, tag) =>
@@ -25,6 +24,3 @@ export const onOuterWall = (type, wall, along, y, size, tag) => ({
   north: () => onWall(type, 'south', along, y, -HALF_WIDTH, size, tag),
   south: () => onWall(type, 'north', along, y, HALF_WIDTH, size, tag),
 })[wall]();
-
-/** Mot d'un graffiti et couleur de sa peinture. Lettres possibles : `LETTERS` dans stainPainter.js. */
-export const tag = (text, ...paint) => ({ text, paint });

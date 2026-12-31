@@ -5,21 +5,27 @@ import { CONTRACTS } from '../src/contracts/index.js';
 import { BAG_SIZE, LITTER_TYPES, Litter } from '../src/litter.js';
 import { LITTER_MODELS } from '../src/litterModels.js';
 import { findTarget, isBlocked } from '../src/litterRules.js';
+import { PLACES } from '../src/places/index.js';
 import { ZONES, inWasteZone } from '../src/wasteZones.js';
 import { HALF_LENGTH, HOUSE } from '../src/world.js';
 
 const wall = { minX: 1, maxX: 2, minZ: -1, maxZ: 1 };
 
 function createGame() {
-  const world = { colliders: [], meshes: [] };
-  const litter = new Litter(new THREE.Scene(), world, new THREE.MeshStandardMaterial());
+  const litter = new Litter(new THREE.MeshStandardMaterial());
+  const enter = (place) => {
+    const world = { ...place, scene: new THREE.Scene(), colliders: [], meshes: [] };
+    litter.enter(world);
+    return world;
+  };
+  const world = enter(PLACES[0]);
   litter.load(CONTRACTS[1].litter);
   const camera = new THREE.PerspectiveCamera();
   const lookAt = (position, dx, dz) => {
     camera.position.set(position.x + dx, 1.65, position.z + dz);
     camera.lookAt(position);
   };
-  return { world, litter, camera, lookAt };
+  return { world, litter, camera, lookAt, enter };
 }
 
 test('un mur cache ce qui est derrière lui, pas ce qui est devant ou à côté', () => {
@@ -53,6 +59,21 @@ test('changer de contrat remplace les détritus et vide le sac', () => {
     assert.equal(litter.bag.length, 0);
     assert.equal(litter.mesh.instanceCount, contract.litter.length);
   }
+});
+
+test('changer de lieu change les bacs, et revenir retrouve les premiers', () => {
+  const { world, litter, enter } = createGame();
+  const { bins } = litter;
+  const other = enter({ wasteZones: [{ x: 3, z: 4, angle: 0 }], groundHeight: () => 2 });
+  litter.load([['can', 1, 1]]);
+  assert.equal(litter.bins.length, 3);
+  assert.equal(litter.items[0].ground.y, 2);
+  assert.equal(litter.mesh.parent, other.scene);
+  assert.equal(other.colliders.length, 1);
+  litter.enter(world);
+  assert.equal(litter.bins, bins);
+  assert.equal(litter.mesh.parent, world.scene);
+  assert.equal(world.colliders.length, PLACES[0].wasteZones.length);
 });
 
 test('ramasser remplit le sac, un sac plein refuse, jeter le vide', () => {
