@@ -90,11 +90,11 @@ L'objectif est 120 FPS : à chaque frame, la boucle de rendu a **8,33 ms** (1000
 
 ### Mesurer
 
-`npm run perf` compile la version de production, lance une partie dans Chrome et mesure 3 fois 10 s, premier outil actif, sans changer le code du jeu ([scripts/measure-render-loop.mjs](../../../scripts/measure-render-loop.mjs)). Il affiche le mode, la machine et un tableau à reporter dans la pull request.
+`npm run perf` compile la version de production, lance le jeu dans Chrome et mesure la boucle pendant 10 s, premier outil actif (3 fois dans la sandbox, une seule sur un ordinateur avec écran), sans changer le code du jeu ([scripts/measure-render-loop.mjs](../../../scripts/measure-render-loop.mjs)). Il affiche le mode, la machine et un tableau à reporter dans la pull request.
 
 - **Boucle CPU** : durée de chaque appel de la boucle (logique du jeu et envoi des commandes de rendu).
 - **Rendu GPU** : temps de calcul de la carte graphique pour la même frame. CPU et GPU travaillent en parallèle : chacun doit tenir dans 8,33 ms.
-- Mesure `main` et la branche sur la même machine, à la suite, avec la même taille de fenêtre. Pour une version sans ce script, sers-la et passe son adresse : `npm run perf -- http://localhost:4173/`.
+- Dans la sandbox, mesure `main` et la branche sur la même machine, à la suite, avec la même taille de fenêtre. Pour une version sans ce script, sers-la et passe son adresse : `npm run perf -- http://localhost:4173/`.
 - Si le changement touche une autre scène ou un autre outil que ceux du script, adapte le script pour le couvrir et dis-le.
 - Ajoute les métriques propres au changement : mémoire, temps de chargement, taille du build, latence réseau.
 
@@ -105,9 +105,11 @@ Le script l'indique d'après le nom du moteur de rendu. Écris toujours le mode,
 - **Avec GPU** (ordinateur) : compare CPU et GPU au budget et donne le verdict.
 - **Sans GPU** (sandbox cloud) : le processeur dessine l'image à la place de la carte graphique, donc ni les FPS ni le temps de rendu n'ont de sens. Compare seulement avant et après : boucle CPU, draw calls et triangles. Écris « Non mesuré : pas de GPU » pour le GPU et le verdict « non vérifié ». Si le changement touche le rendu (shaders, ombres, textures, résolution), demande à Julien une mesure sur son ordinateur : ouvrir le jeu avec `?perf` à la fin de l'adresse, si la version testée propose ce test. Rien à installer.
 
+Sur l'ordinateur de Julien, **un seul lancement** suffit : mesure la branche une fois, puis compare au budget et à la référence ci-dessous. Ne relance pas le jeu pour affiner les chiffres.
+
 ### Interpréter
 
-- Le chronomètre est précis à 0,1 ms et les mesures varient d'une fois à l'autre. Signale une régression quand l'écart dépasse à la fois 0,2 ms et la variation entre les mesures (colonne « Min à max »), et explique-la.
+- Le chronomètre est précis à 0,1 ms et les mesures varient d'une fois à l'autre. Signale une régression quand l'écart dépasse à la fois 0,2 ms et la variation entre les mesures (colonne « Min à max », s'il y en a plusieurs), et explique-la.
 - Signale toujours un p95 au-dessus de 8,33 ms avec GPU, et toute hausse des draw calls ou des triangles.
 - N'invente ni n'estime jamais un chiffre. Si la mesure est impossible, écris « Non mesuré », la raison et comment la faire.
 - Si le changement ne peut pas affecter l'exécution du jeu, comme de la documentation, écris « Sans impact sur l'exécution » à la place du tableau.
@@ -121,7 +123,7 @@ Mesurée le 31 décembre 2026 sur `main` (61ff50c), avec un autre script de mêm
 | Boucle CPU (ms) | 0,3 à 0,4 | 0,5 à 0,8 | 8,33 |
 | Rendu GPU (ms) | 0,32 à 0,39 | 0,43 | 8,33 |
 
-C'est un ordre de grandeur de la marge disponible, pas un « avant » : pour une pull request, remesure toujours `main` à côté de la branche.
+C'est un ordre de grandeur de la marge disponible. Il sert de repère pour une mesure sur cet ordinateur, jamais pour une mesure en sandbox.
 
 ## Après l'ouverture
 

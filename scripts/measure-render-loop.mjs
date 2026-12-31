@@ -13,7 +13,6 @@ if (!(width > 0 && height > 0)) throw new Error(`Taille invalide : ${size}. Exem
 let url = args.find((arg) => !arg.startsWith('--'));
 
 const BUDGET = 1000 / 120;
-const RUNS = 3;
 const WARMUP_MS = 3000;
 const MEASURE_MS = 10000;
 const SANDBOX_CHROMIUM = '/opt/pw-browsers/chromium';
@@ -91,6 +90,8 @@ const median = (values) => quantile(values, 0.5);
 
 // Sans écran, Chromium reste invisible. Avec un écran, la fenêtre s'ouvre pour utiliser la carte graphique.
 const headless = process.platform === 'linux' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY;
+// Avec un écran, une seule partie, pour ne pas déranger la personne devant l'ordinateur.
+const RUNS = headless ? 3 : 1;
 const browser = await chromium.launch({
   headless,
   ...(existsSync(SANDBOX_CHROMIUM) ? { executablePath: SANDBOX_CHROMIUM } : { channel: 'chrome' }),
@@ -143,7 +144,7 @@ const show = (stat, digits = 2) => {
 console.log(`Mode : ${software ? 'SANS GPU (rendu logiciel)' : 'AVEC GPU'}`);
 console.log(`Rendu : ${probe.renderer}`);
 console.log(`Machine : ${os.cpus()[0]?.model}, ${os.cpus().length} cœurs, ${os.platform()}`);
-console.log(`Conditions : ${width} × ${height}, ${RUNS} mesures de ${MEASURE_MS / 1000} s, ${runs.map((r) => r.length).join(' / ')} frames\n`);
+console.log(`Conditions : ${width} × ${height}, ${RUNS} mesure(s) de ${MEASURE_MS / 1000} s, ${runs.map((r) => r.length).join(' / ')} frames\n`);
 console.log('| Métrique | Médiane des mesures | Min à max | Budget 120 FPS |');
 console.log('| --- | --- | --- | --- |');
 console.log(`| Boucle CPU, médiane (ms) | ${show((r) => median(r.map((f) => f.cpu)))} | 8,33 |`);
