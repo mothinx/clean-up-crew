@@ -13,7 +13,7 @@ const builder = buildScenery();
 const material = new THREE.MeshBasicMaterial();
 const visible = builder.materials.map((name) => new THREE.Mesh(builder.merge(name), material));
 const aimed = targets.map((geometry) => new THREE.Mesh(geometry, material));
-const { stains, litter } = alley.tasks;
+const { tasks: { stains, litter }, hidingSpots } = alley;
 
 /** Distance entre la surface d'une tache et ce que voit le joueur juste devant, en plusieurs points. */
 function gaps({ position, size, angle = 0, floor }, meshes) {
@@ -65,6 +65,7 @@ test('ruelle : le joueur atteint chaque détritus, chaque tache et chaque zone d
     assert.ok(!boxes.some((b) => x > b.minX - 0.1 && x < b.maxX + 0.1 && z > b.minZ - 0.1 && z < b.maxZ + 0.1), `${type} ${x} ${z}`);
   }
   for (const { type, position: [x, , z] } of stains) assert.ok(near(x, z, 1), `${type} ${x} ${z}`);
+  for (const [x, z] of hidingSpots) assert.ok(near(x, z, 1), `cachette ${x} ${z}`);
   for (const { x, z, angle } of ZONES) assert.ok(near(x + Math.sin(angle) * 1.8, z + Math.cos(angle) * 1.8, 0.5), `zone ${x} ${z}`);
 });
 
