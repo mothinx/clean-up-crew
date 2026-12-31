@@ -94,6 +94,9 @@ body {
   background: #ffd34d; color: #14202b; font: 700 18px system-ui, sans-serif;
 }
 .panel button:hover { background: #ffe07f; }
+.panel button:disabled { background: #ffffff26; color: #c3d0da; cursor: default; }
+.panel #quit { display: block; margin: 12px auto 0; background: #ffffff1f; color: #fff; }
+.panel #quit:hover { background: #ffffff33; }
 #overlay-error { margin: 12px 0 0; color: #ffb4a8; }
 #overlay-error:empty { display: none; }
 

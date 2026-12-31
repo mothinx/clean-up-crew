@@ -21,15 +21,8 @@ export const LITTER_TYPES = {
   bag: 'Sac-poubelle',
 };
 
-// Pour ajouter un détritus : [type, x, z], hors des maisons et des obstacles.
-export const LITTER = [
-  ['can', -17.6, -1.2], ['chips', -12.2, 2.8], ['pizza', -11.6, -5.4],
-  ['bag', -19.8, 9.6], ['paper', -5.8, 1.1], ['glass', -5.6, -8.6],
-  ['bottle', -3.2, 3.2], ['cup', 2.6, -3.1], ['bag', -8.2, 16.9],
-  ['chips', 3.4, 5.6], ['can', 7.6, -2.2], ['paper', 6.4, -9.2],
-  ['bottle', 1.2, -17.4], ['cup', 13.2, 3.1], ['glass', 12.6, 17.6],
-  ['pizza', 17.2, -5.6], ['bag', 20.6, 8.8], ['bottle', 20.4, -1.8],
-];
+/** Nombre de détritus qu'un contrat peut poser. */
+export const MAX_ITEMS = 40;
 
 const UP = new THREE.Vector3(0, 1, 0);
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -43,9 +36,10 @@ export class Litter {
 
   constructor(scene, world, material) {
     this.bag = [];
+    this.items = [];
     this.colliders = world.colliders;
     this.#addZones(scene, world, material);
-    this.#addItems(scene, material);
+    this.#createMeshes(scene, material);
   }
 
   #addZones(scene, world, material) {
@@ -78,27 +72,35 @@ export class Litter {
     scene.add(zones, this.lids);
   }
 
-  #addItems(scene, material) {
+  #createMeshes(scene, material) {
     const models = Object.fromEntries(Object.entries(LITTER_MODELS).map(([type, build]) => [type, build()]));
     const vertices = Object.values(models).reduce((sum, { attributes }) => sum + attributes.position.count, 0);
-    this.mesh = new THREE.BatchedMesh(LITTER.length, vertices, 0, material);
+    this.mesh = new THREE.BatchedMesh(MAX_ITEMS, vertices, 0, material);
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.mesh.sortObjects = false;
-    this.shadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), createContactShadowMaterial(), LITTER.length);
-    const geometryIds = {};
-    const sizes = {};
+    this.shadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), createContactShadowMaterial(), MAX_ITEMS);
+    this.shadows.count = 0;
+    this.shadows.frustumCulled = false; // Les ombres changent de place à chaque contrat.
+    this.models = {};
     for (const [type, geometry] of Object.entries(models)) {
-      geometryIds[type] = this.mesh.addGeometry(geometry);
       geometry.computeBoundingBox();
-      sizes[type] = geometry.boundingBox.getSize(new THREE.Vector3());
+      this.models[type] = { geometryId: this.mesh.addGeometry(geometry), size: geometry.boundingBox.getSize(new THREE.Vector3()) };
     }
-    this.items = LITTER.map(([type, x, z], index) => {
-      const size = sizes[type];
+    scene.add(this.mesh, this.shadows);
+  }
+
+  /** Remplace tous les détritus. `definitions` : [type, x, z], voir src/contracts/. */
+  load(definitions) {
+    for (const { id } of this.items) this.mesh.deleteInstance(id);
+    this.items = definitions.map((definition, index) => {
+      const [type, x, z] = definition;
+      const { geometryId, size } = this.models[type];
       const ground = new THREE.Vector3(x, groundHeight(z), z);
       const rotation = new THREE.Quaternion().setFromAxisAngle(UP, index * 2.4);
       return {
+        definition,
         type,
-        id: this.mesh.addInstance(geometryIds[type]),
+        id: this.mesh.addInstance(geometryId),
         ground,
         rotation,
         position: ground.clone().setY(ground.y + size.y / 2),
@@ -108,7 +110,8 @@ export class Litter {
         flight: null,
       };
     });
-    scene.add(this.mesh, this.shadows);
+    this.shadows.count = this.items.length;
+    this.mesh.boundingSphere = null; // Recalculée avec les nouvelles positions.
     this.reset();
   }
 

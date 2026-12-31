@@ -35,8 +35,9 @@
     <div id="overlay">
       <div class="panel">
         <h1 id="overlay-title">Clean Up Crew</h1>
-        <p id="overlay-text">Le quartier est sale. Nettoyez toutes les taches et jetez tous les détritus dans les zones de déchets pour gagner.</p>
-        <dl id="controls">
+        <p id="overlay-text"></p>
+        <div id="overlay-content"></div>
+        <dl id="controls" hidden>
           <dt>Se déplacer</dt><dd>ZQSD, WASD ou flèches</dd>
           <dt>Courir</dt><dd>Maj</dd>
           <dt>S’accroupir, se relever</dt><dd>C</dd>
@@ -46,7 +47,8 @@
           <dt>Changer d’outil</dt><dd>1, 2, 3 ou molette</dd>
           <dt>Pause</dt><dd>Échap</dd>
         </dl>
-        <button id="play" type="button">Jouer</button>
+        <button id="play" type="button" hidden></button>
+        <button id="quit" type="button" hidden>Quitter le contrat</button>
         <p id="overlay-error" role="alert"></p>
       </div>
     </div>

@@ -9,18 +9,22 @@ const CENTER = new THREE.Vector2();
 
 /** Nettoyer les taches : outil en main, visée, effets et affichage de la progression. */
 export class Cleaning {
+  task = 'stains'; // Voir contracts/tasks/index.js.
   #raycaster = new THREE.Raycaster();
   #hit = { point: new THREE.Vector3(), normal: new THREE.Vector3() };
   #nozzle = new THREE.Vector3();
   #toolIndex = 0;
 
-  constructor({ scene, camera, world, hud, player, sounds }) {
+  /** `onDone(éléments)` : appelée quand une tache vient d'être finie, avec sa description dans le contrat. */
+  constructor({ scene, camera, world, hud, player, sounds, onDone }) {
+    this.scene = scene;
     this.camera = camera;
     this.world = world;
     this.hud = hud;
     this.player = player;
     this.sounds = sounds;
-    this.stains = createStains(scene);
+    this.onDone = onDone;
+    this.stains = [];
     this.toolView = new ToolView(camera.aspect);
     this.effects = new Effects(scene);
   }
@@ -38,6 +42,13 @@ export class Cleaning {
 
   cycleTool(step) {
     this.selectTool((this.#toolIndex + step + TOOLS.length) % TOOLS.length);
+  }
+
+  /** Remplace les taches par celles d'un contrat. */
+  load(definitions) {
+    const previous = this.stains;
+    this.stains = createStains(this.scene, definitions);
+    for (const stain of previous) stain.dispose();
   }
 
   reset() {
@@ -58,8 +69,10 @@ export class Cleaning {
       effects.use(dt, tool, camera, target, toolView.nozzlePosition(camera, this.#nozzle));
       if (target) {
         for (const stain of stains) {
+          if (stain.clean) continue;
           const rate = stain.type.tool === tool.id ? tool.rate : tool.slowRate;
           stain.scrub(target.point, tool.radius, rate * dt);
+          if (stain.clean) this.onDone([stain.definition]);
         }
       }
     } else {

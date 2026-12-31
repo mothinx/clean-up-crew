@@ -1,0 +1,23 @@
+import { easy } from './easy.js';
+import { hard } from './hard.js';
+import { medium } from './medium.js';
+
+/**
+ * Contrats, dans l'ordre où le joueur les voit. Aucun affichage ici : l'écran qui les propose est à part (menu.js).
+ * id : écrit dans la sauvegarde du joueur, à ne jamais changer. bonus : prime de fin, en euros.
+ * requires : conditions pour l'ouvrir, voir requirements.js. Vide : ouvert dès le début.
+ * tasks : le travail demandé, { sorte: éléments }. Sortes possibles : tasks/index.js. Une seule peut suffire.
+ */
+export const CONTRACTS = [
+  easy,
+  medium,
+  hard,
+];
+
+export const findContract = (id) => CONTRACTS.find((contract) => contract.id === id);
+
+/** Ce qu'il reste à faire pour ouvrir un contrat, en phrases. Vide s'il est ouvert. */
+export const missingRequirements = (contract, progress) =>
+  contract.requires.filter(({ met }) => !met(progress)).map(({ text }) => text(CONTRACTS));
+
+export const isUnlocked = (contract, progress) => contract.requires.every(({ met }) => met(progress));
