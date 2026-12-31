@@ -5,7 +5,7 @@ description: "À utiliser dès qu'une tâche de code est terminée et qu'il faut
 
 # Créer une pull request
 
-Une fois la tâche accomplie, ouvre une pull request vers `main` en suivant ces règles. Ne la fusionne pas toi-même, sauf demande explicite.
+Une fois la tâche accomplie, ouvre une pull request vers `main` en suivant ces règles. Ne la fusionne pas toi-même, sauf si Julien le demande explicitement : suis alors le skill [`merge-pull-request`](../merge-pull-request/SKILL.md).
 
 ## Avant de l'ouvrir
 
