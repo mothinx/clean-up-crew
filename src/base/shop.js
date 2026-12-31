@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { box } from '../houses.js';
+import { box } from '../geometry.js';
 import { tube, turned } from '../tools/parts.js';
 import { Kit, label } from './kit.js';
 import { COUNTER, SECTION, SHOP } from './plan.js';

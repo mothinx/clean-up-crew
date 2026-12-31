@@ -1,5 +1,6 @@
 import { floor, onObelisk, onPavilion, onTagWall } from '../places/park/plan.js';
 import { tag } from '../places/placement.js';
+import { fewTrips, stainsFirst } from '../tips/rules.js';
 import { completed } from './requirements.js';
 
 /** Dans le parc : des pigeons, des pique-niqueurs et un mur très décoré. */
@@ -11,6 +12,14 @@ export const park = {
   client: 'Gaston, jardinier du parc',
   message: 'Les pigeons ont pris le kiosque, et les pique-niqueurs tout le reste. J’ai ratissé trois jours avant de vous appeler.',
   thanks: 'On revoit enfin les allées ! Les pigeons boudent sur le toit, c’est bon signe.',
+  visits: [{
+    message: 'Les pigeons sont revenus avec des amis. Je crois qu’ils ont compris que vous nettoyez bien.',
+    thanks: 'J’ai planté des tulipes pour fêter ça. Les pigeons les surveillent. Moi, je surveille les pigeons.',
+  }],
+  wishes: [
+    { text: 'Nettoyer toutes les fientes avant les autres taches', tip: 35, granted: stainsFirst('droppings') },
+    { text: 'Vider le sac 5 fois au plus', tip: 25, granted: fewTrips(5) },
+  ],
   bonus: 150,
   requires: [completed('facile')],
   tasks: {

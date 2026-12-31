@@ -19,6 +19,8 @@ import { Worlds } from './places/worlds.js';
 import { Player } from './player.js';
 import { Progress } from './progress.js';
 import { Reviving } from './revival/index.js';
+import { REWARDS, rewardSounds } from './rewards.js';
+import { WishDisplay } from './tips/wishList.js';
 import { TOOLS } from './tools/index.js';
 import { Equipment } from './upgrades/equipment.js';
 import { createVolumeControl } from './volume.js';
@@ -37,7 +39,7 @@ const hud = new Hud({
   },
 });
 const canvas = document.getElementById('game');
-const sounds = new Sounds(TOOLS.map(({ sound }) => sound));
+const sounds = new Sounds([...TOOLS.map(({ sound }) => sound), ...rewardSounds()]);
 createVolumeControl(sounds);
 
 let renderer;
@@ -62,8 +64,10 @@ const player = new Player(camera, city);
 const progress = measuring ? new Progress(null) : new Progress();
 const equipment = new Equipment(TOOLS, (id) => progress.upgradeLevel(id));
 const moneyDisplay = new MoneyDisplay(progress);
+const wishDisplay = new WishDisplay();
 const job = new Job(progress);
 job.onComplete(({ pay }) => moneyDisplay.showGain(pay));
+for (const { listen } of REWARDS) listen({ job, progress }, (sound) => sounds.playOnce(sound));
 const refreshShadows = () => { renderer.shadowMap.needsUpdate = true; };
 const collecting = new Collecting({
   camera, hud, anisotropy, equipment, refreshShadows,
@@ -134,6 +138,7 @@ function tellSystems(action, ...values) {
 function goTo(next, contract) {
   tellSystems('leave');
   place = next;
+  wishDisplay.show(contract);
   tellSystems('enter', place);
   if (contract) {
     loadTasks(contract, place.systems);

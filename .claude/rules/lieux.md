@@ -10,3 +10,4 @@ paths:
 - Un lieu est construit à sa première visite, dans sa propre scène ([src/places/worlds.js](../../src/places/worlds.js)). Réutiliser les matières du quartier (`materials`) avant d'en créer.
 - `npm test` contrôle chaque lieu et les taches de ses contrats, avec les formes de `shape()`.
 - Mesurer un lieu : `?perf&lieu=id`.
+- Murs percés, boîtes et pièces fusionnées par matière : [src/geometry.js](../../src/geometry.js). La ruelle (`src/places/alley/`) se modifie dans son plan, [plan.js](../../src/places/alley/plan.js) : façades, portes, fenêtres et objets y sont des listes. Un nouvel objet à poser est un modèle de plus dans `props.js`.

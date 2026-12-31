@@ -1,6 +1,6 @@
 // Mobilier du parc. Chaque fonction ajoute ses pièces au Kit, dans le repère de l'objet : sol en y = 0, avant vers +Z.
 import * as THREE from 'three';
-import { box } from '../../houses.js';
+import { box } from '../../geometry.js';
 import { BANDSTAND, FOUNTAIN, OBELISK, SEESAW, SLIDE, SWING, TAG_WALL, bandstandColumns } from './plan.js';
 
 const WOOD = 0x8a6242;

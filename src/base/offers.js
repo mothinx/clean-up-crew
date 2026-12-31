@@ -1,5 +1,6 @@
 import { CONTRACTS, missingRequirements } from '../contracts/index.js';
 import { contractPay } from '../contracts/pay.js';
+import { visitOf } from '../contracts/visits.js';
 import { TASKS } from '../contracts/tasks/index.js';
 import { euros } from '../dom.js';
 import { placeOf } from '../places/index.js';
@@ -8,19 +9,21 @@ import { placeOf } from '../places/index.js';
 export const createOffers = (progress, contracts = CONTRACTS) => contracts.map((contract) => {
   const missing = missingRequirements(contract, progress);
   const tasks = Object.entries(contract.tasks);
+  const times = progress.timesCompleted(contract.id);
   const pay = euros(contractPay(contract));
   return {
     contract,
     title: contract.title,
     client: contract.client,
     place: placeOf(contract).name,
-    message: contract.message,
+    message: visitOf(contract, times).message,
     difficulty: contract.difficulty,
     pay,
     work: [...tasks.map(([task, elements]) => TASKS[task].todo(elements.length)), pay].join(', '),
+    wishes: (contract.wishes ?? []).map(({ text, tip }) => `♥ ${text} : +${euros(tip)}`).join('\n'),
     warning: tasks.map(([task, elements]) => TASKS[task].notice?.(elements, progress)).filter(Boolean).join(' '),
     open: missing.length === 0,
     condition: missing.join(' '),
-    done: progress.timesCompleted(contract.id) > 0,
+    done: times > 0,
   };
 });
