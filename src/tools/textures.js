@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { createRandom } from './random.js';
+import { createRandom } from '../random.js';
 
 // Matières des outils, dessinées par le code. Elles sont claires : la couleur vient des sommets.
 const SIZE = 256;
 const random = createRandom(21);
 
-function paint(width, height, draw) {
+export function paint(width, height, draw) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -94,20 +94,6 @@ const PAINTERS = {
 };
 
 export const createToolTexture = (name) => paint(SIZE, SIZE, PAINTERS[name]);
-
-/** Étiquette collée sur le flanc du nettoyeur haute pression. */
-export const createLabelTexture = () => paint(256, 96, (ctx) => {
-  ctx.fillStyle = '#20242a';
-  ctx.fillRect(0, 0, 256, 96);
-  ctx.fillStyle = '#f2b81f';
-  ctx.fillRect(0, 68, 256, 6);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#f4f4f0';
-  ctx.font = '900 34px "Arial Black", Arial, sans-serif';
-  ctx.fillText('CLEAN UP', 128, 48, 236);
-  ctx.font = '700 15px Arial, sans-serif';
-  ctx.fillText('150 BAR', 128, 91);
-});
 
 /** Ciel couvert, façades et bitume : ce que reflètent le métal et le plastique. */
 export function createReflections() {

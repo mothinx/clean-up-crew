@@ -6,18 +6,13 @@ const COUNT = 320;
 const DROP = 0;
 const PUFF = 1;
 
-// Particules par seconde pour chaque outil. `size` et `grow` en mètres, `drag` : freinage par l'air.
+// Sortes de particules, au choix de chaque outil (`particles`). `size` et `grow` en mètres, `drag` : freinage par l'air.
 const KINDS = {
   spray: { sprite: DROP, size: 0.011, grow: 0, alpha: 0.75, life: 0.6, gravity: 9, drag: 0.6, away: 1.1, scatter: 2.3, spread: 0.06, color: 0xdcebf2 },
   mist: { sprite: PUFF, size: 0.14, grow: 0.75, alpha: 0.2, life: 0.8, gravity: -0.1, drag: 2.5, away: 1.0, scatter: 0.8, spread: 0.08, color: 0xe6eff4 },
   dust: { sprite: PUFF, size: 0.16, grow: 0.5, alpha: 0.6, life: 1.1, gravity: -0.12, drag: 2.2, away: 0.35, scatter: 0.6, spread: 0.24, color: 0xa8926f },
   grit: { sprite: DROP, size: 0.009, grow: 0, alpha: 0.9, life: 0.6, gravity: 7, drag: 1, away: 0.8, scatter: 0.9, spread: 0.24, color: 0x6b5638 },
   drops: { sprite: DROP, size: 0.009, grow: 0, alpha: 0.7, life: 0.45, gravity: 8, drag: 0.8, away: 0.7, scatter: 0.9, spread: 0.24, color: 0xc4d6de },
-};
-const EMITTERS = {
-  washer: [[KINDS.spray, 170], [KINDS.mist, 30]],
-  broom: [[KINDS.grit, 45], [KINDS.dust, 20]],
-  mop: [[KINDS.drops, 40]],
 };
 for (const kind of Object.values(KINDS)) kind.color = new THREE.Color(kind.color);
 
@@ -190,12 +185,13 @@ export class Effects {
     this.#alive = true;
   }
 
-  /** `hit` : point touché, ou null si l'outil est utilisé dans le vide. `nozzle` : bout de la lance. */
-  use(dt, toolId, camera, hit, reach, nozzle) {
-    if (toolId === 'washer') this.#updateJet(dt, camera, hit, reach, nozzle);
+  /** `hit` : point touché, ou null si l'outil est utilisé dans le vide. `nozzle` : départ du jet, ou null. */
+  use(dt, tool, camera, hit, nozzle) {
+    if (nozzle) this.#updateJet(dt, camera, hit, tool.reach, nozzle);
     if (!hit) return;
-    for (const [kind, rate] of EMITTERS[toolId]) {
-      const pending = this.#pending.get(kind) + dt * rate;
+    for (const name in tool.particles) {
+      const kind = KINDS[name];
+      const pending = this.#pending.get(kind) + dt * tool.particles[name];
       const count = Math.floor(pending);
       this.#pending.set(kind, pending - count);
       for (let i = 0; i < count; i++) this.#emit(kind, hit.point, hit.normal);

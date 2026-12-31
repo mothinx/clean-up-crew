@@ -9,7 +9,8 @@ import { createLitterMaterial } from './litterModels.js';
 import { Jump } from './jump.js';
 import { createSkyline } from './skyline.js';
 import { createStains } from './stains.js';
-import { TOOLS, ToolView } from './tools.js';
+import { TOOLS } from './tools/index.js';
+import { ToolView } from './tools/view.js';
 import { createWorld } from './world.js';
 
 const EYE_HEIGHT = 1.65;
@@ -187,7 +188,7 @@ function updateGame(dt) {
   const target = aim(tool.reach);
 
   if (input.using) {
-    effects.use(dt, tool.id, camera, target, tool.reach, toolView.nozzlePosition(camera, nozzle));
+    effects.use(dt, tool, camera, target, toolView.nozzlePosition(camera, nozzle));
     if (target) {
       for (const stain of stains) {
         const rate = stain.type.tool === tool.id ? tool.rate : tool.slowRate;

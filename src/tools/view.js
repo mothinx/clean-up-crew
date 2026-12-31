@@ -1,21 +1,16 @@
 import * as THREE from 'three';
-import { createToolModels } from './toolModels.js';
-import { createReflections } from './toolTextures.js';
+import { createRandom } from '../random.js';
+import { TOOLS } from './index.js';
+import { createToolMaterials } from './materials.js';
+import { createReflections } from './textures.js';
 
-/** rate : alpha effacé par seconde sur une tache adaptée. slowRate : sur les autres. */
-export const TOOLS = [
-  { id: 'washer', name: 'Nettoyeur haute pression', short: 'Haute pression', reach: 9, radius: 0.34, rate: 1500, slowRate: 230 },
-  { id: 'broom', name: 'Balai', short: 'Balai', reach: 3.4, radius: 0.5, rate: 1100, slowRate: 170 },
-  { id: 'mop', name: 'Serpillière', short: 'Serpillière', reach: 3.4, radius: 0.45, rate: 1100, slowRate: 170 },
-];
-
-const SUN = [-14, 26, 12]; // Même direction que le soleil de la ville (world.js).
+const SUN = [-14, 26, 12]; // Même direction que le soleil de la ville (street.js).
 const UP = new THREE.Vector3(0, 1, 0);
 // Main du joueur, hors de l'écran : le manche du balai et de la serpillière part vers elle.
 const HAND = new THREE.Vector3(0.5, -0.62, 0.1);
 const REST_HEAD = new THREE.Vector3(0.42, -0.42, -1.5);
 const REST_TURN = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.16, 0.3, 0));
-const WASHER_GRIP = new THREE.Vector3(0.25, -0.215, -0.42);
+const GUN_GRIP = new THREE.Vector3(0.25, -0.215, -0.42);
 // Plus près, la tête du balai cacherait tout l'écran.
 const MIN_CONTACT = 1.1;
 
@@ -36,6 +31,7 @@ export class ToolView {
   #look = null;
   #sway = new THREE.Vector2();
   #lean = new THREE.Vector2();
+  #leanGoal = new THREE.Vector2();
   #walk = 0;
 
   constructor(aspect) {
@@ -50,10 +46,13 @@ export class ToolView {
     this.sky.add(new THREE.HemisphereLight(0xdfe6ec, 0x6d6a64, 1.1), sun);
     this.scene.add(this.sky);
 
-    this.models = createToolModels();
-    this.groups = TOOLS.map(({ id }) => this.models[id].group);
-    this.scene.add(...this.groups);
-    for (const { fibers } of [this.models.broom, this.models.mop]) fibers.matrixAutoUpdate = false;
+    const materials = createToolMaterials();
+    const random = createRandom(33);
+    this.models = TOOLS.map((tool) => tool.build(materials, random));
+    for (const { group, fibers } of this.models) {
+      this.scene.add(group);
+      if (fibers) fibers.matrixAutoUpdate = false;
+    }
     this.time = 0;
     this.select(0);
   }
@@ -65,13 +64,18 @@ export class ToolView {
     this.stroke = 0;
     this.#look = null;
     this.#lean.set(0, 0);
-    this.groups.forEach((group, i) => { group.visible = i === index; });
+    this.models.forEach(({ group }, i) => { group.visible = i === index; });
   }
 
-  /** Position de la buse dans la ville, alignée à l'écran avec le modèle malgré les deux champs de vision. */
+  /**
+   * Position de la buse dans la ville, ou null si l'outil n'en a pas.
+   * Elle reste alignée à l'écran avec le modèle malgré les deux champs de vision.
+   */
   nozzlePosition(camera, result) {
+    const { nozzle } = this.models[this.index];
+    if (!nozzle) return null;
     this.#syncFov(camera);
-    this.models.washer.nozzle.getWorldPosition(result);
+    nozzle.getWorldPosition(result);
     result.x /= this.#tan;
     result.y /= this.#tan;
     return camera.localToWorld(result);
@@ -92,8 +96,9 @@ export class ToolView {
     this.scene.environmentRotation.setFromQuaternion(this.#cameraInverse);
     this.#updateSway(dt, camera);
 
-    if (TOOLS[this.index].id === 'washer') this.#updateWasher(dt, using);
-    else this.#updateHead(dt, using ? target : null, using, camera);
+    const model = this.models[this.index];
+    if (model.nozzle) this.#updateGun(dt, model, using);
+    else this.#updateHead(dt, model, using ? target : null, using, camera);
   }
 
   // L'outil traîne un peu derrière le regard, comme un objet lourd.
@@ -115,13 +120,12 @@ export class ToolView {
     position.y += (Math.abs(Math.cos(this.time * 4.7)) - 0.6) * 0.012 * this.#walk + Math.sin(this.time * 1.6) * 0.0025 - lowered * 0.5;
   }
 
-  #updateWasher(dt, using) {
+  #updateGun(dt, { group }, using) {
     this.engage = damp(this.engage, using ? 1 : 0, using ? 22 : 10, dt);
-    const { group } = this.models.washer;
     const lowered = (1 - this.raise) ** 3;
     // Recul et vibration de la pompe, sans saccades aléatoires.
     const shake = this.engage * 0.0016;
-    group.position.copy(WASHER_GRIP);
+    group.position.copy(GUN_GRIP);
     this.#carry(group.position);
     group.position.x += Math.sin(this.time * 97) * shake;
     group.position.y += Math.sin(this.time * 121 + 1) * shake;
@@ -133,9 +137,8 @@ export class ToolView {
     );
   }
 
-  #updateHead(dt, target, using, camera) {
-    const { group, handle, fibers, root } = this.models[TOOLS[this.index].id];
-    const mop = this.index === 2;
+  #updateHead(dt, { group, handle, fibers, root }, target, using, camera) {
+    const tool = TOOLS[this.index];
     const contact = this.#contact;
 
     if (target) {
@@ -150,37 +153,19 @@ export class ToolView {
       }
     }
     this.engage = damp(this.engage, target ? 1 : 0, 12, dt);
-    this.stroke = using ? this.stroke + dt * (mop ? 6 : 8.5) : 0;
+    this.stroke = using ? this.stroke + dt * tool.strokeSpeed : 0;
 
     group.position.copy(REST_HEAD);
     this.#carry(group.position);
     group.position.lerp(contact.point, this.engage);
     group.quaternion.copy(REST_TURN).slerp(contact.turn, this.engage);
 
-    // Balai : on tire vers soi, puis on relève la tête pour repartir. Serpillière : un huit.
-    let lean = 0;
-    let slide = 0;
-    if (using) {
-      const wave = Math.sin(this.stroke);
-      const speed = Math.cos(this.stroke);
-      if (mop) {
-        group.translateX(wave * 0.2);
-        group.translateZ(Math.sin(this.stroke * 2) * 0.07);
-        slide = -speed * 0.9;
-        lean = -Math.cos(this.stroke * 2) * 0.4;
-      } else {
-        group.translateX(Math.sin(this.stroke * 0.31) * 0.07);
-        group.translateZ(0.05 + wave * 0.15);
-        const lift = Math.max(0, -speed);
-        group.translateY(lift * 0.05);
-        lean = speed > 0 ? -speed * 0.45 : lift * 0.2;
-      }
-    }
+    const lean = this.#leanGoal.set(0, 0);
+    if (using) tool.stroke(group, this.stroke, lean);
     // Les fibres suivent avec du retard et reviennent en place.
-    this.#lean.x = damp(this.#lean.x, slide, 14, dt);
-    this.#lean.y = damp(this.#lean.y, lean, 14, dt);
-    // En l'air, les franges de la serpillière pendent au lieu de s'étaler.
-    const droop = mop ? 1 - this.engage : 0;
+    this.#lean.x = damp(this.#lean.x, lean.x, 14, dt);
+    this.#lean.y = damp(this.#lean.y, lean.y, 14, dt);
+    const droop = tool.droop ? 1 - this.engage : 0;
     const width = 1 - droop * 0.42;
     fibers.matrix.set(
       width, -this.#lean.x, 0, 0,

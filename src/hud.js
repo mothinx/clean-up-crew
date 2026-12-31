@@ -1,5 +1,5 @@
 import { BAG_SIZE, LITTER_TYPES } from './litter.js';
-import { TOOLS } from './tools.js';
+import { TOOLS } from './tools/index.js';
 
 const $ = (id) => document.getElementById(id);
 
