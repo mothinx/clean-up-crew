@@ -9,6 +9,9 @@ export const HALF = 1.05; // Demi-largeur couverte par l'image du dessus et des 
 export const WHEELS = { front: 1, rear: 4.92, radius: 0.35, arch: 0.42 };
 export const DOORWAY = { from: 2.72, to: 4.38, bottom: 0.63, top: 2.04 };
 
+/** Panneaux de la caisse, côté rue. Le nom de l'équipe tient dans leur largeur. */
+const PANELS = [[2.76, 4.3], [4.36, 5.72]];
+
 const WHITE = '#e9ebea';
 const NAVY = '#1d2c39';
 const YELLOW = '#f2b81f';
@@ -49,16 +52,17 @@ function seam(ctx, width = 0.011) {
   ctx.stroke();
 }
 
-/** Texte à l'endroit, quel que soit le repère : `x`, `y` en pixels de l'image. */
-function text(ctx, value, x, y, size, color, align = 'center', tilt = 0) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(tilt);
-  ctx.textAlign = align;
+/**
+ * Texte centré en `x`, `y`, en pixels de l'image. Il rétrécit s'il dépasse `width` : la police change d'un
+ * ordinateur à l'autre, et Arial Black est bien plus large qu'Arial.
+ */
+function text(ctx, value, x, y, size, color, width) {
+  const font = (pixels) => `italic 900 ${pixels}px "Arial Black", Arial, sans-serif`;
+  ctx.textAlign = 'center';
   ctx.fillStyle = color;
-  ctx.font = `italic 900 ${size}px "Arial Black", Arial, sans-serif`;
-  ctx.fillText(value, 0, 0);
-  ctx.restore();
+  ctx.font = font(size);
+  ctx.font = font(size * Math.min(1, width / ctx.measureText(value).width));
+  ctx.fillText(value, x, y);
 }
 
 function grime(ctx, x, y, width, height, strength) {
@@ -130,7 +134,7 @@ function side(ctx, tone, right) {
     ctx.fillRect(DOORWAY.to, 1.2, LENGTH - DOORWAY.to - 0.05, 0.035); // Rail de la porte coulissante
     ctx.fillRect(DOORWAY.from, 2.13, LENGTH - DOORWAY.from - 0.6, 0.03);
   } else {
-    for (const [from, to] of [[2.76, 4.3], [4.36, 5.72]]) {
+    for (const [from, to] of PANELS) {
       rounded(ctx, from, 1.08, to, 2.12, 0.08);
       ctx.lineWidth = 0.02;
       ctx.strokeStyle = 'rgba(40,48,54,.16)';
@@ -153,12 +157,11 @@ function side(ctx, tone, right) {
   }
   ctx.restore();
 
-  if (right) {
-    text(ctx, 'CLEAN UP CREW', px(1.95), py(1.05), 34, tone(NAVY));
-  } else {
-    text(ctx, 'CLEAN UP CREW', px(4.22), py(1.6), 150, tone(NAVY));
-    text(ctx, 'NETTOYAGE DE QUARTIER', px(4.22), py(1.32) - 24, 46, tone(NAVY));
-    text(ctx, 'CLEAN UP CREW', px(1.95), py(1.05), 34, tone(NAVY));
+  text(ctx, 'CLEAN UP CREW', px(1.92), py(1.05), 34, tone(NAVY), 1.1 * sx);
+  if (!right) {
+    const [middle, width] = [px((PANELS[0][0] + PANELS[1][1]) / 2), (PANELS[1][1] - PANELS[0][0] - 0.24) * sx];
+    text(ctx, 'CLEAN UP CREW', middle, py(1.77), 150, tone(NAVY), width);
+    text(ctx, 'NETTOYAGE DE QUARTIER', middle, py(1.55), 46, tone(NAVY), width);
   }
   grime(ctx, 0, py(0.95), SIZE, 0.65 * sy, 0.4);
 
