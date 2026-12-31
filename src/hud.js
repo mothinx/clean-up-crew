@@ -1,3 +1,4 @@
+import { BAG_SIZE, LITTER_TYPES } from './litter.js';
 import { TOOLS } from './tools.js';
 
 const $ = (id) => document.getElementById(id);
@@ -52,6 +53,29 @@ export class Hud {
     setText($('finder-distance'), `Tache la plus proche : ${Math.round(target.distance)} m`);
   }
 
+  /** Compteur de détritus, contenu du sac et flèche vers ce qui reste à faire. */
+  setLitter({ left, total, bag }, target) {
+    setText($('litter-remaining'), `${left} / ${total}`);
+    $('litter-fill').style.width = `${(1 - left / total) * 100}%`;
+    setText($('litter-bag'), `Sac : ${bag.length} / ${BAG_SIZE}`);
+    $('litter-bag').classList.toggle('full', bag.length === BAG_SIZE);
+    $('litter-finder').hidden = !target;
+    if (!target) return;
+    $('litter-arrow').style.transform = `rotate(${target.angle}rad)`;
+    setText($('litter-distance'), `${target.label} : ${Math.round(target.distance)} m`);
+  }
+
+  /** Ce que fait la touche E sur l'objet visé. */
+  setAction(target, carried) {
+    const messages = {
+      pick: () => `E : ramasser (${LITTER_TYPES[target.item.type]})`,
+      full: () => 'Sac plein : videz-le dans une zone de déchets',
+      throw: () => `E : jeter ${carried} détritus`,
+      empty: () => 'Sac vide : ramassez des détritus avec E',
+    };
+    setText($('action'), target ? messages[target.action]() : '');
+  }
+
   showGame() {
     $('hud').hidden = false;
     $('overlay').hidden = true;
@@ -59,11 +83,11 @@ export class Hud {
   }
 
   showPause() {
-    this.#showOverlay('Pause', 'Il reste des taches à nettoyer.', 'Reprendre', true);
+    this.#showOverlay('Pause', 'Il reste du nettoyage à faire.', 'Reprendre', true);
   }
 
-  showVictory(seconds, total) {
-    this.#showOverlay('Quartier nettoyé !', `Bravo, vous avez nettoyé les ${total} taches en ${formatTime(seconds)}.`, 'Rejouer', false);
+  showVictory(seconds, total, litter) {
+    this.#showOverlay('Quartier nettoyé !', `Bravo, vous avez nettoyé les ${total} taches et jeté les ${litter} détritus en ${formatTime(seconds)}.`, 'Rejouer', false);
   }
 
   setError(message) {

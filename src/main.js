@@ -3,6 +3,8 @@ import { moveWithCollisions } from './collision.js';
 import { Effects } from './effects.js';
 import { Hud } from './hud.js';
 import { Input } from './input.js';
+import { BAG_SIZE, Litter } from './litter.js';
+import { createLitterMaterial } from './litterModels.js';
 import { createStains } from './stains.js';
 import { TOOLS, ToolView } from './tools.js';
 import { createWorld } from './world.js';
@@ -33,12 +35,14 @@ const camera = new THREE.PerspectiveCamera(75, 1, 0.05, 120);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 
-const world = createWorld(scene, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const world = createWorld(scene, anisotropy);
+const litter = new Litter(scene, world, createLitterMaterial(anisotropy));
 const stains = createStains(scene);
 const toolView = new ToolView(1);
 const effects = new Effects(scene);
 
-// La ville ne bouge pas : on ne calcule les ombres qu'une fois.
+// La ville ne bouge pas : on ne recalcule les ombres que si un détritus disparaît ou revient.
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 
@@ -57,6 +61,9 @@ const input = new Input({
   },
   onSelectTool: selectTool,
   onCycleTool: (step) => selectTool((toolIndex + step + TOOLS.length) % TOOLS.length),
+  onInteract() {
+    litter.interact(camera);
+  },
 });
 
 function selectTool(index) {
@@ -69,6 +76,8 @@ function selectTool(index) {
 function reset() {
   elapsed = 0;
   for (const stain of stains) stain.reset();
+  litter.reset();
+  renderer.shadowMap.needsUpdate = true;
   camera.position.set(-21, EYE_HEIGHT, 0);
   camera.rotation.set(-0.08, -Math.PI / 2, 0);
   selectTool(0);
@@ -101,7 +110,7 @@ function win() {
   input.release();
   effects.stop();
   document.exitPointerLock();
-  hud.showVictory(elapsed, stains.length);
+  hud.showVictory(elapsed, stains.length, litter.total);
 }
 
 const raycaster = new THREE.Raycaster();
@@ -129,17 +138,30 @@ function movePlayer(dt) {
   return x !== 0 || y !== 0;
 }
 
-function nearestStain(dirty) {
-  if (dirty.length === 0 || dirty.length > FINDER_FROM) return null;
-  let nearest = { distance: Infinity };
-  for (const { mesh } of dirty) {
-    const dx = mesh.position.x - camera.position.x;
-    const dz = mesh.position.z - camera.position.z;
+function nearest(positions) {
+  let best = { distance: Infinity };
+  for (const position of positions) {
+    const dx = position.x - camera.position.x;
+    const dz = position.z - camera.position.z;
     const distance = Math.hypot(dx, dz);
     // Angle à l'écran : 0 = devant, positif = à droite.
-    if (distance < nearest.distance) nearest = { distance, angle: Math.atan2(dx, -dz) + camera.rotation.y };
+    if (distance < best.distance) best = { distance, angle: Math.atan2(dx, -dz) + camera.rotation.y };
   }
-  return nearest;
+  return best;
+}
+
+function nearestStain(dirty) {
+  if (dirty.length === 0 || dirty.length > FINDER_FROM) return null;
+  return nearest(dirty.map(({ mesh }) => mesh.position));
+}
+
+/** Guide vers les derniers détritus, ou vers une zone de déchets quand il faut vider le sac. */
+function litterFinder() {
+  const { bag, onGround } = litter;
+  const canPick = onGround.length > 0 && bag.length < BAG_SIZE;
+  if (canPick && onGround.length <= FINDER_FROM) return { label: 'Détritus', ...nearest(onGround.map(({ position }) => position)) };
+  if (bag.length > 0) return { label: 'Zone de déchets', ...nearest(litter.bins.map(({ position }) => position)) };
+  return null;
 }
 
 function updateGame(dt) {
@@ -165,7 +187,9 @@ function updateGame(dt) {
   hud.setProgress(dirty.length, stains.length);
   hud.setHint(target && dirty.find((stain) => stain.contains(target.point)), tool);
   hud.setFinder(nearestStain(dirty));
-  if (dirty.length === 0) win();
+  hud.setLitter(litter, litterFinder());
+  hud.setAction(litter.aim(camera), litter.bag.length);
+  if (dirty.length === 0 && litter.left === 0) win();
 }
 
 function resize() {
@@ -188,6 +212,7 @@ function frame(now) {
   if (state === 'playing') updateGame(dt);
   if (state !== 'paused') {
     for (const stain of stains) stain.update(dt);
+    if (litter.update(dt)) renderer.shadowMap.needsUpdate = true;
     effects.update(dt);
   }
 
@@ -216,5 +241,5 @@ if (measuring) {
 
 // Accès pour les tests automatiques, absent du jeu publié.
 if (import.meta.env.MODE !== 'production') {
-  window.__game = { THREE, renderer, scene, camera, stains, world, state: () => state };
+  window.__game = { THREE, renderer, scene, camera, stains, litter, world, state: () => state };
 }
