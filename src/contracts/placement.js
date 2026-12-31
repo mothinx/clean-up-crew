@@ -26,7 +26,7 @@ export const onOuterWall = (type, wall, along, y, size, tag) => ({
   south: () => onWall(type, 'north', along, y, HALF_WIDTH, size, tag),
 })[wall]();
 
-/** Mot d'un graffiti et couleur de sa peinture. Lettres possibles : `LETTERS` dans stainPainter.js. */
+/** Mot d'un graffiti et couleur de sa peinture. Lettres possibles : `LETTERS` dans stainTypes/graffiti.js. */
 export const tag = (text, ...paint) => ({ text, paint });
 
 /** Rend une tache tenace : son outil doit être amélioré à ce niveau (voir upgrades/toughStains.js). */

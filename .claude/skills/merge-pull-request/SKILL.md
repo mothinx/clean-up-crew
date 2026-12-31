@@ -84,6 +84,7 @@ Déjà découpés, à suivre comme exemples et à ne pas défaire. Quand tu fini
 - `CLAUDE.md` : les règles d'un sujet vont dans son fichier de `.claude/rules/`, avec `paths` pour ne les charger que sur les fichiers concernés. `CLAUDE.md` ne garde que les commandes, les règles générales et les skills.
 - `src/main.js` : une fonctionnalité expose `reset()` et `update(dt, input)`, et s'ajoute en une ligne à la liste `systems`. Ses règles de jeu restent dans son module, comme `src/player.js`, `src/cleaning.js` et `src/collecting.js`.
 - Outils : un fichier par outil dans `src/tools/`, une ligne dans `src/tools/index.js`.
+- Taches : un fichier par sorte dans `src/stainTypes/` (noms, outil, dessin), une ligne dans son `index.js` et sa paie dans `src/balance.js`.
 
 ### Limites
 
