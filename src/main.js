@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Sounds } from './audio.js';
 import { moveWithCollisions } from './collision.js';
 import { Effects } from './effects.js';
 import { Hud } from './hud.js';
@@ -16,6 +17,10 @@ const FINDER_FROM = 3;
 
 const hud = new Hud(() => play());
 const canvas = document.getElementById('game');
+const sounds = new Sounds();
+const volume = document.getElementById('volume');
+volume.value = sounds.volume;
+volume.addEventListener('input', () => sounds.setVolume(volume.valueAsNumber));
 
 let renderer;
 try {
@@ -75,6 +80,7 @@ function reset() {
 }
 
 async function play() {
+  sounds.start();
   try {
     await canvas.requestPointerLock();
   } catch {
@@ -87,9 +93,11 @@ document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement === canvas) {
     if (state === 'won') reset();
     state = 'playing';
+    sounds.setPlaying(true);
     hud.showGame();
   } else if (state === 'playing') {
     state = 'paused';
+    sounds.setPlaying(false);
     input.release();
     effects.stop();
     hud.showPause();
@@ -98,6 +106,7 @@ document.addEventListener('pointerlockchange', () => {
 
 function win() {
   state = 'won';
+  sounds.setPlaying(false);
   input.release();
   effects.stop();
   document.exitPointerLock();
@@ -160,6 +169,9 @@ function updateGame(dt) {
     effects.stop();
   }
 
+  // Le jet s'entend même dans le vide, le balai et la serpillière seulement au contact.
+  sounds.setTool(input.using && (target || tool.id === 'washer') ? tool.id : null);
+
   const dirty = stains.filter((stain) => !stain.clean);
   toolView.update(dt, input.using, moving);
   hud.setProgress(dirty.length, stains.length);
@@ -216,5 +228,5 @@ if (measuring) {
 
 // Accès pour les tests automatiques, absent du jeu publié.
 if (import.meta.env.MODE !== 'production') {
-  window.__game = { THREE, renderer, scene, camera, stains, world, state: () => state };
+  window.__game = { THREE, renderer, scene, camera, stains, world, sounds, state: () => state };
 }

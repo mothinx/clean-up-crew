@@ -62,6 +62,8 @@ body {
 .panel dl { display: grid; grid-template-columns: auto auto; gap: 6px 16px; margin: 20px 0; text-align: left; }
 .panel dt { color: #a9b8c4; }
 .panel dd { margin: 0; }
+#sound { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 0 20px; color: #a9b8c4; }
+#sound input { accent-color: #ffd34d; }
 .panel button {
   padding: 12px 36px; border: 0; border-radius: 8px; cursor: pointer;
   background: #ffd34d; color: #14202b; font: 700 18px system-ui, sans-serif;
