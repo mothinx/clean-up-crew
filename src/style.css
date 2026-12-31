@@ -42,6 +42,16 @@ body {
 #hint.good { color: #8df0cc; }
 #hint.slow { color: #ffd98a; }
 
+#stain-progress {
+  position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%);
+  width: 180px; padding: 8px 12px; border-radius: 8px; background: #14202bcc;
+  text-align: center; font-weight: 600; font-variant-numeric: tabular-nums;
+  opacity: 0; transition: opacity .3s .5s;
+}
+#stain-progress.visible { opacity: 1; transition: none; }
+#stain-progress .bar { margin-top: 6px; }
+#stain-fill { height: 100%; width: 0; background: #4fd1a5; }
+
 #tools {
   position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%);
   display: flex; gap: 8px; margin: 0; padding: 0; list-style: none;
