@@ -1,0 +1,46 @@
+import { FINDER_FROM, nearest } from './finder.js';
+import { BAG_SIZE, Litter } from './litter.js';
+import { createLitterMaterial } from './litterModels.js';
+
+/** Ramasser les détritus et les jeter : relie les objets (litter.js) au joueur et à l'affichage. */
+export class Collecting {
+  /** `refreshShadows` : à appeler quand un détritus disparaît ou revient. */
+  constructor({ scene, camera, world, hud, anisotropy, refreshShadows }) {
+    this.camera = camera;
+    this.hud = hud;
+    this.refreshShadows = refreshShadows;
+    this.litter = new Litter(scene, world, createLitterMaterial(anisotropy));
+  }
+
+  get done() {
+    return this.litter.left === 0;
+  }
+
+  interact() {
+    this.litter.interact(this.camera);
+  }
+
+  reset() {
+    this.litter.reset();
+    this.refreshShadows();
+  }
+
+  update() {
+    const { litter, camera, hud } = this;
+    hud.setLitter(litter, this.#finder());
+    hud.setAction(litter.aim(camera), litter.bag.length);
+  }
+
+  animate(dt) {
+    if (this.litter.update(dt)) this.refreshShadows();
+  }
+
+  /** Guide vers les derniers détritus, ou vers une zone de déchets quand il faut vider le sac. */
+  #finder() {
+    const { bag, onGround, bins } = this.litter;
+    const to = (label, items) => ({ label, ...nearest(this.camera, items.map(({ position }) => position)) });
+    const canPick = onGround.length > 0 && bag.length < BAG_SIZE;
+    if (canPick && onGround.length <= FINDER_FROM) return to('Détritus', onGround);
+    return bag.length > 0 ? to('Zone de déchets', bins) : null;
+  }
+}
