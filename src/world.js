@@ -165,7 +165,7 @@ export function createWorld(scene, anisotropy) {
 
   // Ciel couvert et lumière douce
   scene.background = new THREE.Color(0xa3a9ad);
-  scene.fog = new THREE.Fog(0xa3a9ad, 22, 75);
+  scene.fog = new THREE.Fog(0xa3a9ad, 30, 340);
   scene.add(new THREE.HemisphereLight(0xdfe6ec, 0x6d6a64, 2.2));
   const sun = new THREE.DirectionalLight(0xfff3e2, 1.7);
   sun.position.set(-14, 26, 12);
