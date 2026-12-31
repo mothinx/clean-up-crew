@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { moveWithCollisions } from './collision.js';
+import { Crouch } from './crouch.js';
 import { Effects } from './effects.js';
 import { Hud } from './hud.js';
 import { Input } from './input.js';
@@ -11,6 +12,7 @@ const EYE_HEIGHT = 1.65;
 const PLAYER_RADIUS = 0.4;
 const WALK_SPEED = 4.5;
 const RUN_SPEED = 7.5;
+const CROUCH_SPEED = 2.2;
 const MAX_PITCH = 1.5;
 const FINDER_FROM = 3;
 
@@ -37,6 +39,7 @@ const world = createWorld(scene, Math.min(8, renderer.capabilities.getMaxAnisotr
 const stains = createStains(scene);
 const toolView = new ToolView(1);
 const effects = new Effects(scene);
+const crouch = new Crouch();
 
 // La ville ne bouge pas : on ne calcule les ombres qu'une fois.
 renderer.shadowMap.autoUpdate = false;
@@ -55,6 +58,7 @@ const input = new Input({
     camera.rotation.y -= dx;
     camera.rotation.x = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, camera.rotation.x - dy));
   },
+  onCrouch: () => crouch.toggle(),
   onSelectTool: selectTool,
   onCycleTool: (step) => selectTool((toolIndex + step + TOOLS.length) % TOOLS.length),
 });
@@ -69,6 +73,7 @@ function selectTool(index) {
 function reset() {
   elapsed = 0;
   for (const stain of stains) stain.reset();
+  crouch.reset();
   camera.position.set(-21, EYE_HEIGHT, 0);
   camera.rotation.set(-0.08, -Math.PI / 2, 0);
   selectTool(0);
@@ -122,10 +127,13 @@ function aim(reach) {
 
 function movePlayer(dt) {
   const { x, y } = input.direction;
-  const step = (input.running ? RUN_SPEED : WALK_SPEED) * dt;
+  const standingSpeed = input.running ? RUN_SPEED : WALK_SPEED;
+  const step = (crouch.active ? CROUCH_SPEED : standingSpeed) * dt;
   const sin = Math.sin(camera.rotation.y);
   const cos = Math.cos(camera.rotation.y);
   moveWithCollisions(camera.position, (x * cos - y * sin) * step, (-x * sin - y * cos) * step, PLAYER_RADIUS, world.colliders);
+  crouch.update(dt);
+  camera.position.y = EYE_HEIGHT - crouch.drop;
   return x !== 0 || y !== 0;
 }
 

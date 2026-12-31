@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { moveWithCollisions } from '../src/collision.js';
+import { Crouch } from '../src/crouch.js';
 import { BUDGET_MS, summarize } from '../src/perfStats.js';
 import { StainMask } from '../src/stainMask.js';
 
@@ -51,4 +52,28 @@ test('le résumé des mesures donne médiane, p95 et dépassements du budget', (
   assert.equal(stats.max, 100);
   assert.equal(stats.overBudget, 100 - Math.floor(BUDGET_MS));
   assert.equal(summarize([]), null);
+});
+
+test('s’accroupir baisse les yeux progressivement, se relever les ramène à leur hauteur', () => {
+  const crouch = new Crouch();
+  crouch.toggle();
+  let previous = 0;
+  for (let i = 0; i < 30; i++) {
+    crouch.update(1 / 60);
+    assert.ok(crouch.drop >= previous && crouch.drop - previous < 0.15);
+    previous = crouch.drop;
+  }
+  assert.equal(crouch.drop, 0.75);
+  crouch.toggle();
+  for (let i = 0; i < 30; i++) crouch.update(1 / 60);
+  assert.equal(crouch.drop, 0);
+});
+
+test('reset remet tout de suite le joueur debout', () => {
+  const crouch = new Crouch();
+  crouch.toggle();
+  crouch.update(1);
+  crouch.reset();
+  assert.equal(crouch.active, false);
+  assert.equal(crouch.drop, 0);
 });

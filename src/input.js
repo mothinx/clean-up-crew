@@ -10,7 +10,7 @@ const SENSITIVITY = 0.0022;
 
 export class Input {
   /** `active` : fonction qui dit si la partie est en cours. */
-  constructor({ active, onLook, onSelectTool, onCycleTool }) {
+  constructor({ active, onLook, onCrouch, onSelectTool, onCycleTool }) {
     this.keys = new Set();
     this.using = false;
 
@@ -18,6 +18,7 @@ export class Input {
       if (!active()) return;
       const digit = /^(?:Digit|Numpad)([123])$/.exec(event.code);
       if (digit) onSelectTool(Number(digit[1]) - 1);
+      if (event.code === 'KeyC' && !event.repeat) onCrouch();
       if (event.code in MOVES) event.preventDefault();
       this.keys.add(event.code);
     });
