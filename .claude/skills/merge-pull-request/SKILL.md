@@ -9,7 +9,7 @@ Le but n'est pas seulement de fusionner : chaque fusion doit rendre la suivante 
 
 L'ordre est toujours : **régler les conflits, découpler, améliorer, vérifier, fusionner.**
 
-La demande de Julien de fusionner cette pull request déclenche ce skill et vaut accord pour toutes ses étapes, refactoring compris. Sans cette demande, ne fusionne pas. Elle ne vaut que pour la pull request nommée.
+La demande de Julien de fusionner cette pull request déclenche ce skill et vaut accord pour toutes ses étapes, refactoring compris. Sans cette demande, ne fusionne pas. Elle ne vaut que pour les pull requests que Julien désigne, par exemple « la 12 » ou « toutes celles qui sont ouvertes ».
 
 Fusionne une seule pull request à la fois. S'il y en a plusieurs, recommence tout le skill pour chacune, à partir du nouveau `main`.
 
@@ -46,6 +46,8 @@ Découpe un fichier que la pull request modifie, ou qui vient d'être en conflit
 - la pull request ajoute un élément de plus à une liste, un modèle de plus à un gros fichier ou un branchement de plus à un fichier commun, et la prochaine fonctionnalité devra faire pareil au même endroit.
 
 Si aucun fichier n'est concerné, n'invente pas de refactoring : écris-le dans la pull request et passe à l'étape 4.
+
+Si le fil d'une autre pull request est déjà en train de découper ce fichier, laisse-le faire : deux découpages du même fichier créent le conflit qu'on veut éviter. Écris-le dans la pull request.
 
 Un gros fichier que personne d'autre ne modifie n'est pas un problème. Le nombre de lignes n'est pas le critère ; le nombre de fonctionnalités qui doivent l'éditer, si.
 
@@ -107,6 +109,8 @@ Relis le code de la pull request et celui que tu viens de découper :
 N'élargis pas au reste du jeu. Note ailleurs ce que tu vois en passant.
 
 ## 5. Vérifier
+
+Si la pull request ne touche aucun fichier du jeu (documentation, skill), seuls les points 1 et 5 s'appliquent.
 
 1. `npm test` et `npm run build`. Un test déplacé garde les mêmes vérifications ; ne supprime ni n'affaiblis aucun test pour passer.
 2. Lance le jeu et essaie la fonctionnalité de la pull request, **et** celles de `main` qui étaient dans les fichiers en conflit ou découpés. Vérifie aussi que la console n'affiche pas d'erreur.
