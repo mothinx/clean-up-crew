@@ -106,6 +106,7 @@ function win() {
 
 const raycaster = new THREE.Raycaster();
 const center = new THREE.Vector2();
+const nozzle = new THREE.Vector3();
 const hit = { point: new THREE.Vector3(), normal: new THREE.Vector3(), distance: 0 };
 
 function aim(reach) {
@@ -149,7 +150,7 @@ function updateGame(dt) {
   const target = aim(tool.reach);
 
   if (input.using) {
-    effects.use(dt, tool.id, camera, target, tool.reach);
+    effects.use(dt, tool.id, camera, target, tool.reach, toolView.nozzlePosition(camera, nozzle));
     if (target) {
       for (const stain of stains) {
         const rate = stain.type.tool === tool.id ? tool.rate : tool.slowRate;
@@ -161,7 +162,7 @@ function updateGame(dt) {
   }
 
   const dirty = stains.filter((stain) => !stain.clean);
-  toolView.update(dt, input.using, moving);
+  toolView.update(dt, { using: input.using, moving, camera, target });
   hud.setProgress(dirty.length, stains.length);
   hud.setHint(target && dirty.find((stain) => stain.contains(target.point)), tool);
   hud.setFinder(nearestStain(dirty));
