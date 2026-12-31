@@ -4,6 +4,7 @@ import { createRandom } from './random.js';
 import {
   createLeavesTexture, createRoadWear, createSkyTexture, createSurfaceMaps, createTuftTexture, createVariationMap,
 } from './streetTextures.js';
+import { inWasteZone } from './wasteZones.js';
 
 // Tout l'extérieur sauf les maisons : sols, mur d'enceinte, lampadaires, arbres, ciel et lumière.
 const GUTTER = 0.3;
@@ -312,7 +313,7 @@ function createTufts({ halfLength, halfWidth, sidewalk, houses, house }) {
     Math.abs(x - h.x) < house.width / 2 + 0.05 && Math.abs(z - h.side * house.z) < house.depth / 2 + 0.05);
   const onPath = (x, z) => Math.abs(z) < house.z && houses.some((h) => Math.abs(x - h.x) < 1);
   const add = (x, z, size) => {
-    if (Math.abs(z) > sidewalk + 0.08 && !inHouse(x, z) && !onPath(x, z)) spots.push([x, z, size]);
+    if (Math.abs(z) > sidewalk + 0.08 && !inHouse(x, z) && !onPath(x, z) && !inWasteZone(x, z)) spots.push([x, z, size]);
   };
   for (const side of [-1, 1]) {
     for (let n = 0; n < 420; n++) add(spread(halfLength * 2), side * (halfWidth - 0.05 - random() ** 2 * 0.5), 1.25);

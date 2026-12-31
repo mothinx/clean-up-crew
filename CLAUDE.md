@@ -15,6 +15,7 @@ Chaque fusion sur `main` republie le jeu sur GitHub Pages ([deploy.yml](.github/
 ## Règles du code
 
 - Lire les touches avec `event.code` (position physique), jamais `event.key` : le jeu doit marcher en AZERTY et en QWERTY.
+- Pour ajouter un détritus ou une zone de déchets, compléter `LITTER` dans [src/litter.js](src/litter.js) ou `ZONES` dans [src/wasteZones.js](src/wasteZones.js). Les modèles et leur image commune sont dans [src/litterModels.js](src/litterModels.js).
 - Les textures sont dessinées par le code ([src/streetTextures.js](src/streetTextures.js), [src/houseTextures.js](src/houseTextures.js)), sans fichier image.
 - La rue, le mobilier, le ciel et la lumière sont dans [src/street.js](src/street.js). Les outils visent des formes simplifiées (`targets`), jamais les modèles détaillés : le jeu teste chaque triangle visé à chaque frame.
 - Les maisons (modèles, façades, toits) sont dans [src/houses.js](src/houses.js). Garder les murs plats là où il y a des taches.
