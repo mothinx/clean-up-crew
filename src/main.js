@@ -42,12 +42,15 @@ const effects = new Effects(scene);
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 
+const params = new URLSearchParams(location.search);
+const measuring = params.has('perf'); // ?perf : mesure de performance, voir perf.js
+
 let state = 'menu'; // menu, playing, paused, won
 let elapsed = 0;
 let toolIndex = 0;
 
 const input = new Input({
-  active: () => state === 'playing',
+  active: () => state === 'playing' && !measuring,
   onLook(dx, dy) {
     camera.rotation.y -= dx;
     camera.rotation.x = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, camera.rotation.x - dy));
@@ -177,7 +180,7 @@ resize();
 reset();
 
 let previous = performance.now();
-renderer.setAnimationLoop((now) => {
+function frame(now) {
   // Borné : après un onglet en arrière-plan, on ne traverse pas les murs.
   const dt = Math.max(0, Math.min((now - previous) / 1000, 0.05));
   previous = now;
@@ -194,7 +197,22 @@ renderer.setAnimationLoop((now) => {
     renderer.clearDepth();
     renderer.render(toolView.scene, toolView.camera);
   }
-});
+}
+
+if (measuring) {
+  import('./perf.js').then(({ runPerf }) => {
+    state = 'playing';
+    hud.showGame();
+    return runPerf({ renderer, frame, camera, input, reset }, params.get('perf'));
+  }).catch((error) => {
+    renderer.setAnimationLoop(null);
+    hud.setError('La mesure de performance a échoué.');
+    document.getElementById('overlay').hidden = false;
+    throw error;
+  });
+} else {
+  renderer.setAnimationLoop(frame);
+}
 
 // Accès pour les tests automatiques, absent du jeu publié.
 if (import.meta.env.MODE !== 'production') {

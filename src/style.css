@@ -69,3 +69,7 @@ body {
 .panel button:hover { background: #ffe07f; }
 #overlay-error { margin: 12px 0 0; color: #ffb4a8; }
 #overlay-error:empty { display: none; }
+
+#perf { position: fixed; left: 20px; bottom: 20px; max-width: calc(100vw - 40px); padding: 16px; border-radius: 8px; background: #14202bf2; }
+#perf pre { margin: 0; overflow: auto; font: 13px/1.5 ui-monospace, Consolas, monospace; user-select: text; }
+#perf button { margin: 12px 8px 0 0; padding: 8px 16px; border: 0; border-radius: 8px; background: #ffd34d; color: #14202b; font-weight: 700; cursor: pointer; }

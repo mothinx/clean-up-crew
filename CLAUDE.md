@@ -7,7 +7,8 @@ Jeu vidéo en cours de développement : un jeu 3D à la première personne où l
 - `npm install`, puis `npm run dev` : jouer en local.
 - `npm test` : tests de la logique (nettoyage, collisions).
 - `npm run build` : version publiée, dans `dist/`.
-- `npm run perf` : temps de la boucle de rendu par frame, comparé au budget de 120 FPS (8,33 ms). Utilise Chrome.
+- Mesurer les performances : ouvrir le jeu avec `?perf` (en ligne : https://mothinx.github.io/clean-up-crew/?perf), fenêtre au premier plan. Une mesure d'une dizaine de secondes sur un trajet fixe, puis les temps CPU et GPU par frame s'affichent, à comparer au budget de 8,33 ms (120 FPS). Un script lit le résultat dans `window.__perf`.
+- `npm run perf` : compile le jeu, lance ce même test dans Chrome et affiche le résultat dans le terminal.
 
 Chaque fusion sur `main` republie le jeu sur GitHub Pages ([deploy.yml](.github/workflows/deploy.yml)).
 
