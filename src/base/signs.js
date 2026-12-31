@@ -166,7 +166,7 @@ export class ContractBoard extends Board {
     });
   }
 
-  #sheet(ctx, { title, client, message, difficulty, pay, open, done }, { x, y, width, height }) {
+  #sheet(ctx, { title, client, place, message, difficulty, pay, open, done }, { x, y, width, height }) {
     ctx.save();
     ctx.shadowColor = 'rgba(20,32,43,.35)';
     ctx.shadowBlur = 14;
@@ -182,7 +182,7 @@ export class ContractBoard extends Board {
     const soft = open ? '#4b6a86' : ink;
     const left = x + 26;
     const inner = width - 52;
-    write(ctx, difficulty.toUpperCase(), left, y + 72, 30, soft, { width: inner });
+    write(ctx, `${difficulty} · ${place}`.toUpperCase(), left, y + 72, 30, soft, { width: inner });
     ctx.font = '900 46px Arial, sans-serif';
     const titleLines = wrap(ctx, title, inner, 3);
     titleLines.forEach((line, n) => write(ctx, line, left, y + 128 + n * 50, 46, ink, { weight: 900, width: inner }));

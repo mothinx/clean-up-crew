@@ -17,10 +17,8 @@ export class Cleaning {
   #toolIndex = 0;
 
   /** `onDone(éléments)` : appelée quand une tache vient d'être finie, avec sa description dans le contrat. */
-  constructor({ scene, camera, world, hud, player, equipment, sounds, onDone }) {
-    this.scene = scene;
+  constructor({ camera, hud, player, equipment, sounds, onDone }) {
     this.camera = camera;
-    this.world = world;
     this.hud = hud;
     this.player = player;
     this.equipment = equipment;
@@ -28,7 +26,13 @@ export class Cleaning {
     this.onDone = onDone;
     this.stains = [];
     this.toolView = new ToolView(camera.aspect);
-    this.effects = new Effects(scene);
+    this.effects = new Effects();
+  }
+
+  /** Change de lieu, voir places/worlds.js. */
+  enter(world) {
+    this.world = world;
+    this.effects.enter(world);
   }
 
   get done() {
@@ -49,7 +53,7 @@ export class Cleaning {
   /** Remplace les taches par celles d'un contrat. */
   load(definitions) {
     const previous = this.stains;
-    this.stains = createStains(this.scene, definitions);
+    this.stains = createStains(this.world.scene, definitions);
     for (const stain of previous) stain.dispose();
   }
 

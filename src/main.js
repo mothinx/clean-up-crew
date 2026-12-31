@@ -3,7 +3,7 @@ import { Sounds } from './audio.js';
 import { Base } from './base/base.js';
 import { Cleaning } from './cleaning.js';
 import { Collecting } from './collecting.js';
-import { findContract } from './contracts/index.js';
+import { CONTRACTS, findContract } from './contracts/index.js';
 import { Job } from './contracts/job.js';
 import { createPaySummary } from './contracts/summary.js';
 import { loadTasks } from './contracts/tasks/index.js';
@@ -14,13 +14,13 @@ import { fadeIn } from './fade.js';
 import { Hud, formatTime } from './hud.js';
 import { Input } from './input.js';
 import { MoneyDisplay } from './money.js';
+import { placeOf } from './places/index.js';
+import { Worlds } from './places/worlds.js';
 import { Player } from './player.js';
 import { Progress } from './progress.js';
-import { createSkyline } from './skyline.js';
 import { TOOLS } from './tools/index.js';
 import { Equipment } from './upgrades/equipment.js';
 import { createVolumeControl } from './volume.js';
-import { createWorld } from './world.js';
 
 const params = new URLSearchParams(location.search);
 const measuring = params.has('perf'); // ?perf : mesure de performance, voir perf.js
@@ -50,13 +50,13 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.autoClear = false;
 
-const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(75, 1, 0.05, 500);
 camera.rotation.order = 'YXZ';
 
 const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-const world = createWorld(scene, anisotropy);
-const player = new Player(camera, world);
+const worlds = new Worlds(anisotropy);
+const { city } = worlds;
+const player = new Player(camera, city);
 // La mesure ignore la sauvegarde : des outils améliorés la fausseraient.
 const progress = measuring ? new Progress(null) : new Progress();
 const equipment = new Equipment(TOOLS, (id) => progress.upgradeLevel(id));
@@ -65,11 +65,11 @@ const job = new Job(progress);
 job.onComplete(({ pay }) => moneyDisplay.showGain(pay));
 const refreshShadows = () => { renderer.shadowMap.needsUpdate = true; };
 const collecting = new Collecting({
-  scene, camera, world, hud, anisotropy, equipment, refreshShadows,
+  camera, hud, anisotropy, equipment, refreshShadows,
   onDone: (elements) => job.complete('litter', elements),
 });
 const hunt = new Hunt({
-  scene, camera, world, hud, progress, refreshShadows,
+  camera, hud, progress, refreshShadows,
   onFound: (find) => {
     const { isNew, pay } = collectFind(find, progress, job);
     moneyDisplay.showGain(pay);
@@ -77,21 +77,20 @@ const hunt = new Hunt({
   },
   random: measuring ? () => 0 : Math.random, // La mesure cache toujours le même objet au même endroit.
 });
-const skyline = createSkyline(scene, anisotropy);
 const cleaning = new Cleaning({
-  scene, camera, world, hud, player, equipment, sounds,
+  camera, hud, player, equipment, sounds,
   onDone: (elements) => job.complete('stains', elements),
 });
 
 const base = new Base({
-  camera, city: scene, skyline, materials: world.materials, anisotropy, progress,
+  camera, city: city.scene, skyline: worlds.skyline, materials: city.materials, anisotropy, progress,
   accept: (contract) => startContract(contract),
 });
 
 // Une fonctionnalité du jeu : reset() en arrivant dans un lieu, update(dt, input) quand on joue et, au besoin,
-// animate(dt) hors pause, stop() quand la partie s'arrête, leave() quand on quitte le lieu,
-// interact() (vrai si la touche E a servi), selectTool(index) et cycleTool(pas) pour les touches. Un système qui fait le travail d'un contrat
-// a aussi `task`, load(éléments) et `done`, vrai quand tout est fini : voir contracts/tasks/index.js.
+// enter(lieu) avant ce reset(), animate(dt) hors pause, stop() quand la partie s'arrête, leave() quand on quitte
+// le lieu, interact() (vrai si la touche E a servi), selectTool(index) et cycleTool(pas) pour les touches.
+// Un système qui fait le travail d'un contrat a aussi `task`, load(éléments) et `done`, vrai quand tout est fini : voir contracts/tasks/index.js.
 // Le joueur passe en premier : la visée des autres dépend de sa position.
 const workSystems = [
   player,
@@ -102,11 +101,9 @@ const workSystems = [
 ];
 
 // Un lieu : { scene, colliders, start: { x, z, yaw }, systems, hands }. `hands` est l'outil en main, s'il y en a un.
-// Seul le lieu où l'on est calcule et s'affiche.
+// Ceux des contrats ont aussi ce que décrit places/index.js. Seul le lieu où l'on est calcule et s'affiche.
 const home = { ...base.place, systems: [player, base] };
-const placeOf = (contract) => ({ ...worldOf(contract), hands: cleaning.toolView, systems: workSystems });
-/** Le décor où se passe un contrat. */
-const worldOf = () => ({ ...world, scene });
+const workplace = (contract) => ({ ...worlds.of(contract), hands: cleaning.toolView, systems: workSystems });
 let place = home;
 
 // La ville ne bouge pas : on ne recalcule les ombres que si un détritus disparaît ou revient.
@@ -135,7 +132,7 @@ function tellSystems(action, ...values) {
 function goTo(next, contract) {
   tellSystems('leave');
   place = next;
-  player.enter(place);
+  tellSystems('enter', place);
   if (contract) {
     loadTasks(contract, place.systems);
     hunt.load(contract);
@@ -146,7 +143,7 @@ function goTo(next, contract) {
   fadeIn();
 }
 
-const startContract = (contract) => goTo(placeOf(contract), contract);
+const startContract = (contract) => goTo(workplace(contract), contract);
 
 const reset = () => tellSystems('reset');
 
@@ -231,7 +228,10 @@ addEventListener('resize', resize);
 resize();
 showBase();
 // Prépare les shaders du quartier pendant le menu : le premier contrat démarre sans à-coup.
-if (!measuring) renderer.compileAsync(scene, camera);
+if (!measuring) {
+  for (const system of [cleaning, collecting, hunt]) system.enter(city);
+  renderer.compileAsync(city.scene, camera);
+}
 
 let previous = performance.now();
 function frame(now) {
@@ -252,8 +252,10 @@ function frame(now) {
 
 if (measuring) {
   import('./perf.js').then(({ runPerf }) => {
-    // ?perf&lieu=base mesure la base au lieu du quartier.
-    if (params.get('lieu') !== 'base') startContract(findContract('moyen'));
+    // ?perf&lieu=id mesure un autre lieu que le quartier (voir places/index.js), et lieu=base la base.
+    const where = params.get('lieu') ?? 'quartier';
+    if (where === 'quartier') startContract(findContract('moyen'));
+    else if (where !== 'base') startContract(CONTRACTS.find((contract) => placeOf(contract).id === where));
     state = 'playing';
     hud.showGame();
     return runPerf({ renderer, frame, camera, input, reset }, params.get('perf'));
@@ -269,5 +271,10 @@ if (measuring) {
 
 // Accès pour les tests automatiques, absent du jeu publié.
 if (import.meta.env.MODE !== 'production') {
-  window.__game = { THREE, renderer, scene, camera, progress, litter: collecting.litter, hunt, world, cleaning, player, sounds, base, startContract, showBase, state: () => state };
+  window.__game = {
+    THREE, renderer, camera, progress, litter: collecting.litter, hunt,
+    get scene() { return place.scene; },
+    get world() { return place; },
+    cleaning, player, sounds, base, startContract, showBase, state: () => state,
+  };
 }

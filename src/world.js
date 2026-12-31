@@ -1,5 +1,5 @@
 import { HOUSE, HOUSES, createHouses } from './houses.js';
-import { createDaylight, createStreet } from './street.js';
+import { createStreet } from './street.js';
 
 // Plan du quartier, en mètres. La rue suit l'axe X, les maisons sont de chaque côté.
 export const HALF_LENGTH = 24;
@@ -24,12 +24,10 @@ export function groundHeight(z) {
 export function createWorld(scene, anisotropy) {
   const houses = createHouses(scene, anisotropy);
   const street = createStreet(scene, STREET_LAYOUT, anisotropy);
-  createDaylight(scene);
 
   // `meshes` : les surfaces que les outils peuvent viser. `materials` : à partager avec les autres lieux.
   return {
     meshes: [houses.target, ...street.meshes],
-    start: { x: -21, z: 0, yaw: -Math.PI / 2 },
     colliders: [...houses.colliders, ...street.colliders],
     materials: { houses: houses.materials, street: street.materials },
   };
