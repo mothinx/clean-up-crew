@@ -1,5 +1,6 @@
 import { floor, onFacade } from '../places/alley/placement.js';
 import { tag } from '../places/placement.js';
+import { fewTrips, stainsFirst } from '../tips/rules.js';
 import { completed } from './requirements.js';
 
 /** La ruelle derrière un restaurant : murs tagués, cour de livraison et sol encombré. */
@@ -11,6 +12,14 @@ export const alley = {
   client: 'Lulu, restauratrice',
   message: 'Les livreurs refusent d’entrer et le chat aussi. L’inspecteur passe demain, et je préfère qu’il parle de ma tarte.',
   thanks: 'Le chat est revenu, les livreurs aussi. Il y a une part de tarte pour vous à la porte de service.',
+  visits: [{
+    message: 'L’inspecteur a repris deux fois de la tarte. Depuis, toute la ville passe par ma ruelle, et ça se voit.',
+    thanks: 'Le chat vous attend sur le pas de la porte. D’habitude, il ne fait ça que pour le poissonnier.',
+  }],
+  wishes: [
+    { text: 'Balayer tout le verre avant les autres taches, pour les pattes du chat', tip: 30, granted: stainsFirst('shards') },
+    { text: 'Vider le sac 4 fois au plus', tip: 25, granted: fewTrips(4) },
+  ],
   bonus: 150,
   requires: [completed('moyen')],
   tasks: {
