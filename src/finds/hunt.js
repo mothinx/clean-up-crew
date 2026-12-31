@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { findTarget } from '../litterRules.js';
-import { groundHeight } from '../world.js';
 import { FINDS, chooseFind, pick } from './index.js';
 
 const REACH = 3.2;
@@ -30,9 +29,8 @@ export class Hunt {
    * `refreshShadows` : à appeler quand l'objet apparaît ou disparaît. `onFound(find)` : le joueur vient de le ramasser.
    * `random` : tirage de l'objet et de sa cachette.
    */
-  constructor({ scene, camera, world, hud, progress, refreshShadows, onFound, random = Math.random }) {
+  constructor({ camera, hud, progress, refreshShadows, onFound, random = Math.random }) {
     Object.assign(this, { camera, hud, progress, refreshShadows, onFound, random });
-    this.colliders = world.colliders;
     this.spots = [];
     this.target = null; // Objet encore caché : { find, position, radius }.
     this.models = new Map(FINDS.map((find) => [find, find.build()]));
@@ -40,7 +38,11 @@ export class Hunt {
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.glint = createGlint();
     this.mesh.visible = this.glint.visible = false;
+  }
+
+  enter({ scene, colliders, groundHeight }) {
     scene.add(this.mesh, this.glint);
+    Object.assign(this, { colliders, groundHeight });
   }
 
   load({ hidingSpots = [] }) {
@@ -60,11 +62,12 @@ export class Hunt {
     const geometry = this.models.get(find);
     const size = geometry.boundingBox.getSize(new THREE.Vector3());
     this.mesh.geometry = geometry;
-    this.mesh.position.set(x, groundHeight(z), z);
-    this.mesh.rotation.set(0, Math.atan2(-x, -z), 0); // Tourné vers le milieu du quartier.
+    const ground = this.groundHeight(x, z);
+    this.mesh.position.set(x, ground, z);
+    this.mesh.rotation.set(0, Math.atan2(-x, -z), 0); // Tourné vers le milieu du lieu.
     this.mesh.scale.setScalar(1);
-    this.glint.position.set(x, groundHeight(z) + size.y + 0.1, z);
-    return { find, position: this.mesh.position.clone().setY(groundHeight(z) + size.y / 2), radius: Math.max(size.x, size.y, size.z) / 2 + 0.2 };
+    this.glint.position.set(x, ground + size.y + 0.1, z);
+    return { find, position: this.mesh.position.clone().setY(ground + size.y / 2), radius: Math.max(size.x, size.y, size.z) / 2 + 0.2 };
   }
 
   /** L'objet visé et à portée, ou null. */

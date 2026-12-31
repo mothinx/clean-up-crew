@@ -7,12 +7,17 @@ export class Collecting {
   task = 'litter'; // Voir contracts/tasks/index.js.
 
   /** `refreshShadows` : à appeler quand un détritus disparaît ou revient. `onDone(éléments)` : ils viennent d'être jetés. */
-  constructor({ scene, camera, world, hud, anisotropy, equipment, refreshShadows, onDone }) {
+  constructor({ camera, hud, anisotropy, equipment, refreshShadows, onDone }) {
     this.camera = camera;
     this.hud = hud;
     this.refreshShadows = refreshShadows;
     this.onDone = onDone;
-    this.litter = new Litter(scene, world, createLitterMaterial(anisotropy), () => equipment.stat('bagSize', BAG_SIZE));
+    this.litter = new Litter(createLitterMaterial(anisotropy), () => equipment.stat('bagSize', BAG_SIZE));
+  }
+
+  /** Change de lieu, voir places/worlds.js. */
+  enter(world) {
+    this.litter.enter(world);
   }
 
   get done() {

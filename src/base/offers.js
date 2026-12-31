@@ -3,6 +3,7 @@ import { contractPay } from '../contracts/pay.js';
 import { visitOf } from '../contracts/visits.js';
 import { TASKS } from '../contracts/tasks/index.js';
 import { euros } from '../dom.js';
+import { placeOf } from '../places/index.js';
 
 /** Tous les contrats, tels que le tableau du van les affiche. Ne connaît aucune sorte de travail par son nom. */
 export const createOffers = (progress, contracts = CONTRACTS) => contracts.map((contract) => {
@@ -14,6 +15,7 @@ export const createOffers = (progress, contracts = CONTRACTS) => contracts.map((
     contract,
     title: contract.title,
     client: contract.client,
+    place: placeOf(contract).name,
     message: visitOf(contract, times).message,
     difficulty: contract.difficulty,
     pay,
