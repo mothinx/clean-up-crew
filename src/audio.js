@@ -1,11 +1,6 @@
 // Sons du jeu. Origine et licence de chaque fichier : CREDITS.md.
-const FILES = {
-  city: new URL('./sounds/city.mp3', import.meta.url),
-  washer: new URL('./sounds/washer.mp3', import.meta.url),
-  broom: new URL('./sounds/broom.mp3', import.meta.url),
-  mop: new URL('./sounds/mop.mp3', import.meta.url),
-};
-const LEVELS = { city: 0.35, washer: 0.5, broom: 0.7, mop: 0.7 };
+// Un son : url du fichier et level, son niveau entre 0 et 1. Ceux des outils sont dans src/tools/.
+const CITY = { url: new URL('./sounds/city.mp3', import.meta.url), level: 0.35 };
 const FADE = 0.05; // Constante de temps des fondus, en secondes : évite les clics.
 const DEFAULT_VOLUME = 0.7;
 const STORAGE_KEY = 'clean-up-crew-volume';
@@ -27,10 +22,15 @@ function readVolume() {
 export class Sounds {
   #context = null;
   #master = null;
-  #loops = {};
-  #tool = null;
+  #loops = new Map();
+  #action = null;
   #playing = false;
   volume = readVolume();
+
+  /** `actions` : sons des actions du joueur, chargés avec l'ambiance. */
+  constructor(actions) {
+    this.actions = actions;
+  }
 
   /** À appeler depuis un clic : le navigateur refuse le son avant une action du joueur. */
   start() {
@@ -48,23 +48,23 @@ export class Sounds {
     this.#master.gain.value = 0;
     this.#master.connect(this.#context.destination);
     this.#fadeMaster();
-    for (const name of Object.keys(FILES)) {
-      this.#load(name).catch((error) => console.warn(`Son « ${name} » non chargé.`, error));
+    for (const sound of [CITY, ...this.actions]) {
+      this.#load(sound).catch((error) => console.warn(`Son non chargé : ${sound.url}`, error));
     }
   }
 
-  async #load(name) {
-    const response = await fetch(FILES[name]);
+  async #load(sound) {
+    const response = await fetch(sound.url);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const buffer = await this.#context.decodeAudioData(await response.arrayBuffer());
-    this.#loops[name] = { buffer };
-    if (name === 'city' || name === this.#tool) this.#play(name);
+    this.#loops.set(sound, { buffer });
+    if (sound === CITY || sound === this.#action) this.#play(sound);
   }
 
-  // Une boucle repart du début à chaque fois : le bruit de l'outil suit aussitôt le clic.
-  #play(name) {
-    const loop = this.#loops[name];
-    if (!loop) return; // Pas encore chargé : #load le lancera.
+  // Une boucle repart du début à chaque fois : le bruit suit aussitôt le clic.
+  #play(sound) {
+    const loop = this.#loops.get(sound);
+    if (!loop) return; // Aucun son, ou pas encore chargé : #load le lancera.
     loop.gain = this.#context.createGain();
     loop.gain.gain.value = 0;
     loop.gain.connect(this.#master);
@@ -73,11 +73,11 @@ export class Sounds {
     loop.source.loop = true;
     loop.source.connect(loop.gain);
     loop.source.start();
-    this.#fade(loop.gain, LEVELS[name]);
+    this.#fade(loop.gain, sound.level);
   }
 
-  #stop(name) {
-    const loop = this.#loops[name];
+  #stop(sound) {
+    const loop = this.#loops.get(sound);
     if (!loop?.source) return;
     this.#fade(loop.gain, 0);
     loop.source.stop(this.#context.currentTime + FADE * 8);
@@ -95,16 +95,16 @@ export class Sounds {
   /** Silence dans les menus. */
   setPlaying(playing) {
     this.#playing = playing;
-    if (!playing) this.setTool(null);
+    if (!playing) this.setAction(null);
     this.#fadeMaster();
   }
 
-  /** `id` : outil en train de nettoyer, ou null. Appelée à chaque frame, n'agit que sur un changement. */
-  setTool(id) {
-    if (id === this.#tool) return;
-    this.#stop(this.#tool);
-    this.#tool = id;
-    this.#play(id);
+  /** Son de l'action en cours, ou null. Appelée à chaque frame, n'agit que sur un changement. */
+  setAction(sound) {
+    if (sound === this.#action) return;
+    this.#stop(this.#action);
+    this.#action = sound;
+    this.#play(sound);
   }
 
   setVolume(volume) {

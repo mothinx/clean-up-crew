@@ -6,14 +6,14 @@ import { Hud } from './hud.js';
 import { Input } from './input.js';
 import { Player } from './player.js';
 import { createSkyline } from './skyline.js';
+import { TOOLS } from './tools/index.js';
+import { createVolumeControl } from './volume.js';
 import { createWorld } from './world.js';
 
 const hud = new Hud(() => play());
 const canvas = document.getElementById('game');
-const sounds = new Sounds();
-const volume = document.getElementById('volume');
-volume.value = sounds.volume;
-volume.addEventListener('input', () => sounds.setVolume(volume.valueAsNumber));
+const sounds = new Sounds(TOOLS.map(({ sound }) => sound));
+createVolumeControl(sounds);
 
 let renderer;
 try {

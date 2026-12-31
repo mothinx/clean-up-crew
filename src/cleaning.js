@@ -65,8 +65,7 @@ export class Cleaning {
     } else {
       effects.stop();
     }
-    // Le jet s'entend même dans le vide, le balai et la serpillière seulement au contact.
-    this.sounds.setTool(input.using && (target || tool.id === 'washer') ? tool.id : null);
+    this.sounds.setAction(input.using && (target || tool.sound.inAir) ? tool.sound : null);
     toolView.update(dt, { using: input.using, moving: this.player.walking, camera, target });
 
     const dirty = stains.filter((stain) => !stain.clean);

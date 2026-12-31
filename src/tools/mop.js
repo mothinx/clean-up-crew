@@ -54,6 +54,7 @@ export const mop = {
   rate: 1100,
   slowRate: 170,
   particles: { drops: 40 },
+  sound: { url: new URL('../sounds/mop.mp3', import.meta.url), level: 0.7 },
   build,
   droop: true, // En l'air, les franges pendent au lieu de s'étaler.
   strokeSpeed: 6,

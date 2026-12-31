@@ -25,5 +25,5 @@ Les fichiers viennent de la version MP3 haute qualité que Freesound propose à 
 ## Ajouter un son
 
 1. Ouvrir la page du son et vérifier qu'elle affiche bien CC0. Dans le doute, choisir un autre son.
-2. Placer le fichier dans `src/sounds/` et le déclarer dans [src/audio.js](src/audio.js).
+2. Placer le fichier dans `src/sounds/`. Déclarer le son d'un outil dans le fichier de l'outil (`src/tools/`), un autre bruit de fond dans [src/audio.js](src/audio.js).
 3. Compléter les deux tableaux ci-dessus. `npm test` échoue si un son n'est pas crédité.
