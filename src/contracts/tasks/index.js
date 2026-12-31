@@ -4,6 +4,7 @@ import { stains } from './stains.js';
 /**
  * Sortes de travail qu'un contrat peut demander. Pour chacune : todo(nombre) et done(nombre), ses textes
  * dans la liste des contrats et sur la paie, et pay(élément), ce que rapporte un élément fini, en euros.
+ * Au besoin, notice(éléments, progress) : ce que le joueur doit savoir avant d'accepter, ou ''.
  *
  * Pour en ajouter une : son fichier ici, une ligne dans TASKS, et un système dans la liste de main.js avec
  * `task` (sa clé dans TASKS), load(éléments) et `done`. Il prévient de chaque élément fini avec

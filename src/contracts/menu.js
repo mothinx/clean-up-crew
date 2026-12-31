@@ -14,6 +14,7 @@ function createCard(contract, progress, onAccept) {
   const missing = missingRequirements(contract, progress);
   const locked = missing.length > 0;
   const work = Object.entries(contract.tasks).map(([task, elements]) => TASKS[task].todo(elements.length));
+  const notices = Object.entries(contract.tasks).flatMap(([task, elements]) => TASKS[task].notice?.(elements, progress) || []);
   const times = progress.timesCompleted(contract.id);
   const accept = element('button', { type: 'button', disabled: locked }, locked ? 'Verrouillé' : 'Accepter');
   accept.addEventListener('click', () => onAccept(contract));
@@ -23,6 +24,7 @@ function createCard(contract, progress, onAccept) {
     element('blockquote', {}, quote(contract.message), element('cite', {}, contract.client)),
     element('div', { className: 'work' }, work.join(', ')),
     element('div', { className: 'pay' }, euros(contractPay(contract))),
+    ...notices.map((notice) => element('div', { className: 'notice' }, notice)),
     accept,
     element('div', { className: 'condition' }, missing.join(' ')),
   );

@@ -16,6 +16,7 @@ Julien veut pouvoir ajuster les montants et ajouter des sortes de travail sans t
 | Changer la prime, le client ou le contenu d'un contrat | Son fichier dans `src/contracts/` |
 | Ajouter un contrat | Un fichier, une ligne dans `CONTRACTS` ([index.js](../../src/contracts/index.js)) |
 | Ajouter une sorte de travail (réparer, peindre…) | Un fichier, une ligne dans `TASKS` ([tasks/index.js](../../src/contracts/tasks/index.js)) et son système dans `src/main.js` |
+| Rendre une tache tenace | `tough(niveau, tache)` dans le fichier du contrat ; le menu annonce tout seul l'upgrade demandé |
 | Ajouter une prime ou un pourboire à la paie | Une règle dans [bonuses.js](../../src/contracts/bonuses.js) |
 | Réagir à un gain ou à la fin d'un contrat (son, effet, ville) | `job.onComplete(…)` ou `job.onFinish(…)` dans `src/main.js` |
 | Payer un gain hors contrat (objet rare…) | `job.earnExtra(texte, montant)` : payé tout de suite, avec sa ligne dans le bilan |
