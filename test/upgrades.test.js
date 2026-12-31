@@ -7,6 +7,9 @@ import { TOOLS } from '../src/tools/index.js';
 import { UPGRADES } from '../src/upgrades/catalogue.js';
 import { EFFECTS, effectText } from '../src/upgrades/effects.js';
 import { Equipment, levelOf } from '../src/upgrades/equipment.js';
+import { stains } from '../src/contracts/tasks/stains.js';
+import { tough } from '../src/contracts/placement.js';
+import { Progress } from '../src/progress.js';
 import { missingUpgrades, obstacle, obstacleText, upgradeFor } from '../src/upgrades/toughStains.js';
 
 const washer = TOOLS.find(({ id }) => id === 'washer');
@@ -27,7 +30,7 @@ test('le catalogue est bien rempli', () => {
 });
 
 test('chaque tache tenace du jeu a un upgrade qui en vient à bout', () => {
-  for (const { type, level } of CONTRACTS.flatMap(({ stains }) => stains)) {
+  for (const { type, level } of CONTRACTS.flatMap(({ tasks }) => tasks.stains ?? [])) {
     if (level) assert.ok(upgradeFor(STAIN_TYPES[type].tool, level), `${type} ${level}`);
   }
 });
@@ -39,7 +42,7 @@ test('sans achat, les outils et le sac gardent leurs réglages', () => {
 });
 
 test('le joueur n’est jamais bloqué : un contrat ouvert dès le début se finit sans achat et paie de quoi en faire un', () => {
-  const free = CONTRACTS.filter(({ after, stains }) => !after && !stains.some(({ level }) => level));
+  const free = CONTRACTS.filter(({ requires, tasks }) => !requires.length && !tasks.stains?.some(({ level }) => level));
   const cheapest = Math.min(...UPGRADES.map(({ levels }) => levels[0].price));
   assert.ok(free.some((contract) => contractPay(contract) >= cheapest));
 });
@@ -90,5 +93,10 @@ test('un contrat annonce le plus haut niveau qui manque pour chaque outil', () =
   const needs = [{ tool: 'washer', level: 1 }, { tool: 'washer', level: 2 }, { tool: 'mop', level: 1 }, { tool: 'broom' }];
   const [strong, clean] = [upgradeFor('washer', 2), upgradeFor('mop', 1)];
   assert.deepEqual(missingUpgrades(needs, () => 0), [strong, clean]);
+  const elements = [tough(1, { type: 'mud' }), { type: 'dust' }];
+  const progress = new Progress(null);
+  assert.ok(stains.notice(elements, progress).includes(clean.upgrade.levels[clean.level - 1].name));
+  progress.buyUpgrade(clean.upgrade.id, 0);
+  assert.equal(stains.notice(elements, progress), '');
   assert.deepEqual(missingUpgrades(needs, reader({ [strong.upgrade.id]: strong.level, [clean.upgrade.id]: clean.level })), []);
 });

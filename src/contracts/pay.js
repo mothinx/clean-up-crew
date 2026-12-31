@@ -1,8 +1,8 @@
-import { STAIN_TYPES } from '../stains.js';
+import { TASKS } from './tasks/index.js';
 
-/** Paie par détritus jeté, en euros. Celle d'une tache est dans STAIN_TYPES. */
-export const LITTER_PAY = 2;
+/** Ce que rapportent des éléments finis d'une sorte de travail. */
+export const taskPay = (task, elements) => elements.reduce((sum, element) => sum + TASKS[task].pay(element), 0);
 
 /** Tout ce qu'un contrat rapporte, prime comprise. */
-export const contractPay = ({ stains, litter, bonus }) =>
-  stains.reduce((sum, { type }) => sum + STAIN_TYPES[type].pay, 0) + litter.length * LITTER_PAY + bonus;
+export const contractPay = ({ tasks, bonus }) =>
+  Object.entries(tasks).reduce((sum, [task, elements]) => sum + taskPay(task, elements), bonus);

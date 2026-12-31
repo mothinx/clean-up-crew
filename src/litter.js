@@ -95,11 +95,13 @@ export class Litter {
   /** Remplace tous les détritus. `definitions` : [type, x, z], voir src/contracts/. */
   load(definitions) {
     for (const { id } of this.items) this.mesh.deleteInstance(id);
-    this.items = definitions.map(([type, x, z], index) => {
+    this.items = definitions.map((definition, index) => {
+      const [type, x, z] = definition;
       const { geometryId, size } = this.models[type];
       const ground = new THREE.Vector3(x, groundHeight(z), z);
       const rotation = new THREE.Quaternion().setFromAxisAngle(UP, index * 2.4);
       return {
+        definition,
         type,
         id: this.mesh.addInstance(geometryId),
         ground,

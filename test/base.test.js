@@ -95,13 +95,13 @@ test('le tableau montre tous les contrats, et dit ce qui manque pour les fermés
   assert.deepEqual(offers.map(({ contract }) => contract), CONTRACTS);
   for (const { open, condition } of offers) assert.equal(open, condition === '');
   const locked = offers.find(({ open }) => !open);
-  progress.completeContract(locked.contract.after, 0);
+  for (const { id } of CONTRACTS) progress.completeContract(id, 0);
   assert.ok(createOffers(progress).find(({ contract }) => contract === locked.contract).open);
 });
 
 test('le tableau prévient quand des taches demandent un meilleur outil', () => {
   const progress = new Progress(null);
-  const contract = { ...CONTRACTS[0], after: null, stains: [{ type: 'moss', level: 1 }] };
+  const contract = { ...CONTRACTS[0], requires: [], tasks: { stains: [{ type: 'moss', level: 1 }] } };
   const [before] = createOffers(progress, [contract]);
   const washer = UPGRADES.find(({ tool }) => tool === 'washer');
   assert.ok(before.open && before.warning.includes(washer.name));

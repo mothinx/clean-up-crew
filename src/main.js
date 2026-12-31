@@ -6,6 +6,7 @@ import { Collecting } from './collecting.js';
 import { findContract } from './contracts/index.js';
 import { Job } from './contracts/job.js';
 import { createPaySummary } from './contracts/summary.js';
+import { loadTasks } from './contracts/tasks/index.js';
 import { fadeIn } from './fade.js';
 import { Hud, formatTime } from './hud.js';
 import { Input } from './input.js';
@@ -57,16 +58,17 @@ const player = new Player(camera, world);
 const progress = measuring ? new Progress(null) : new Progress();
 const equipment = new Equipment(TOOLS, (id) => progress.upgradeLevel(id));
 const moneyDisplay = new MoneyDisplay(progress);
-const job = new Job({ progress, onGain: (amount) => moneyDisplay.showGain(amount) });
+const job = new Job(progress);
+job.onComplete(({ pay }) => moneyDisplay.showGain(pay));
 const collecting = new Collecting({
   scene, camera, world, hud, anisotropy, equipment,
   refreshShadows: () => { renderer.shadowMap.needsUpdate = true; },
-  onThrown: (count) => job.litterThrown(count),
+  onDone: (elements) => job.complete('litter', elements),
 });
 const skyline = createSkyline(scene, anisotropy);
 const cleaning = new Cleaning({
   scene, camera, world, hud, player, equipment, sounds,
-  onCleaned: (stain) => job.stainCleaned(stain),
+  onDone: (elements) => job.complete('stains', elements),
 });
 
 const base = new Base({
@@ -75,9 +77,9 @@ const base = new Base({
 });
 
 // Une fonctionnalité du jeu : reset() en arrivant dans un lieu, update(dt, input) quand on joue et, au besoin,
-// load(contract) avant ce reset(), animate(dt) hors pause, stop() quand la partie s'arrête,
-// leave() quand on quitte le lieu, interact(), selectTool(index) et cycleTool(pas) pour les touches,
-// done quand son objectif est atteint : le contrat est fini quand ils le sont tous.
+// animate(dt) hors pause, stop() quand la partie s'arrête, leave() quand on quitte le lieu,
+// interact(), selectTool(index) et cycleTool(pas) pour les touches. Un système qui fait le travail d'un contrat
+// a aussi `task`, load(éléments) et `done`, vrai quand tout est fini : voir contracts/tasks/index.js.
 // Le joueur passe en premier : la visée des autres dépend de sa position.
 const workSystems = [
   player,
@@ -120,7 +122,10 @@ function goTo(next, contract) {
   tellSystems('leave');
   place = next;
   player.enter(place);
-  if (contract) tellSystems('load', contract);
+  if (contract) {
+    loadTasks(contract, place.systems);
+    job.contract = contract;
+  }
   reset();
   renderer.shadowMap.needsUpdate = true;
   fadeIn();

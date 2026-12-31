@@ -13,7 +13,7 @@ const wall = { minX: 1, maxX: 2, minZ: -1, maxZ: 1 };
 function createGame() {
   const world = { colliders: [], meshes: [] };
   const litter = new Litter(new THREE.Scene(), world, new THREE.MeshStandardMaterial());
-  litter.load(CONTRACTS[1].litter);
+  litter.load(CONTRACTS[1].tasks.litter);
   const camera = new THREE.PerspectiveCamera();
   const lookAt = (position, dx, dz) => {
     camera.position.set(position.x + dx, 1.65, position.z + dz);
@@ -47,11 +47,11 @@ test('changer de contrat remplace les détritus et vide le sac', () => {
   lookAt(litter.items[0].position, 0.8, 0);
   litter.interact(camera);
   for (const contract of [...CONTRACTS, ...CONTRACTS]) {
-    litter.load(contract.litter);
-    assert.equal(litter.left, contract.litter.length);
-    assert.equal(litter.onGround.length, contract.litter.length);
+    litter.load(contract.tasks.litter);
+    assert.equal(litter.left, contract.tasks.litter.length);
+    assert.equal(litter.onGround.length, contract.tasks.litter.length);
     assert.equal(litter.bag.length, 0);
-    assert.equal(litter.mesh.instanceCount, contract.litter.length);
+    assert.equal(litter.mesh.instanceCount, contract.tasks.litter.length);
   }
 });
 
