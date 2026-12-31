@@ -55,36 +55,6 @@ function tiles(ctx, columns, rows, color, { joint, gap, offset = 0, variation })
 }
 
 const PAINTERS = {
-  asphalt(ctx) {
-    ctx.fillStyle = '#54575a';
-    ctx.fillRect(0, 0, SIZE, SIZE);
-    patches(ctx, 10, 130, 0.07);
-    for (let i = 0; i < 2500; i++) {
-      ctx.fillStyle = `rgba(${random() < 0.5 ? '190,190,190' : '20,20,20'},.35)`;
-      ctx.fillRect(random() * SIZE, random() * SIZE, 2, 2);
-    }
-    grain(ctx, 26);
-  },
-  paving(ctx) {
-    tiles(ctx, 4, 4, [146, 147, 146], { joint: [92, 93, 92], gap: 5, variation: 22 });
-    patches(ctx, 6, 120, 0.05);
-    grain(ctx, 20);
-  },
-  grass(ctx) {
-    ctx.fillStyle = '#6a7358';
-    ctx.fillRect(0, 0, SIZE, SIZE);
-    patches(ctx, 12, 110, 0.08);
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i < 7000; i++) {
-      const x = random() * SIZE;
-      const y = random() * SIZE;
-      ctx.strokeStyle = shade([104, 113, 84], (random() - 0.5) * 60);
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + (random() - 0.5) * 7, y - 4 - random() * 8);
-      ctx.stroke();
-    }
-  },
   brick(ctx) {
     tiles(ctx, 8, 24, [139, 98, 86], { joint: [128, 124, 118], gap: 4, offset: 0.5, variation: 34 });
     grain(ctx, 22);
