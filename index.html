@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clean Up Crew</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧹</text></svg>" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <div id="hud" hidden>
+      <div id="crosshair"></div>
+      <div id="progress">
+        <div>Taches restantes : <strong id="remaining"></strong></div>
+        <div class="bar"><div id="bar-fill"></div></div>
+      </div>
+      <div id="finder" hidden><span id="finder-arrow">▲</span> <span id="finder-distance"></span></div>
+      <div id="hint"></div>
+      <ol id="tools"></ol>
+    </div>
+
+    <div id="overlay">
+      <div class="panel">
+        <h1 id="overlay-title">Clean Up Crew</h1>
+        <p id="overlay-text">Le quartier est couvert de taches. Nettoyez-les toutes pour gagner.</p>
+        <dl id="controls">
+          <dt>Se déplacer</dt><dd>ZQSD, WASD ou flèches</dd>
+          <dt>Courir</dt><dd>Maj</dd>
+          <dt>Nettoyer</dt><dd>Clic gauche maintenu</dd>
+          <dt>Changer d’outil</dt><dd>1, 2, 3 ou molette</dd>
+          <dt>Pause</dt><dd>Échap</dd>
+        </dl>
+        <button id="play" type="button">Jouer</button>
+        <p id="overlay-error" role="alert"></p>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
